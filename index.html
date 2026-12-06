@@ -1570,6 +1570,18 @@
                                 </div>
                             </div>
                         `);
+                        if (qVal && q.optionActions?.[qVal] === 'jump_sig') {
+                            skipTriggered = true;
+                            qHtmlParts.push(`
+                                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                    <span class="text-base sm:text-lg font-bold text-amber-800">已選擇「${escapeHtml(qVal)}」，無須回答後續問題，可直接前往簽名區送出。</span>
+                                    <button type="button" data-jump-sig
+                                        class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-base font-bold hover:bg-[var(--accent-dark)] transition shrink-0">
+                                        前往簽名區 ↓
+                                    </button>
+                                </div>
+                            `);
+                        }
                     } else {
                         qHtmlParts.push(`
                             <div class="bg-[var(--surface-soft)] border border-[var(--line)]/50 rounded-2xl p-4 sm:p-5 space-y-3">
@@ -1618,12 +1630,7 @@
                     const opt = btn.dataset.opt;
                     if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', qAnswers: {} };
                     formChoices[itemId].qAnswers[qId] = opt;
-                    const siblings = container.querySelectorAll(`button[data-q-choice="${CSS.escape(itemId)}"][data-q-id="${CSS.escape(qId)}"]`);
-                    siblings.forEach(b => {
-                        const active = b.dataset.opt === opt;
-                        const activeCls = active ? getOptionActiveClass(opt) : '';
-                        b.className = `choice-btn py-3.5 px-3 sm:px-4 rounded-2xl text-xl sm:text-2xl min-h-[58px] flex items-center justify-center text-center ${activeCls}`;
-                    });
+                    renderPublic(records, settings, { error: false });
                 };
             });
 
@@ -1863,6 +1870,7 @@
                         <input type="text" data-mq-opts="${idx}" value="${escapeHtml(q.options || '')}"
                             placeholder="選項請用逗號分隔（例：葷食, 素食, 不用餐）"
                             class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm outline-none focus:border-[var(--accent)]">
+                        <div data-mq-opt-actions="${idx}" class="bg-white border border-gray-200 rounded-xl p-3 space-y-2"></div>
                     ` : ''}
                     ${q.type === 'agree_disagree' ? `
                         <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer pt-0.5">
@@ -1872,6 +1880,53 @@
                     ` : ''}
                 `;
                 container.appendChild(row);
+            });
+
+            const renderChoiceOptActions = (idx) => {
+                const box = container.querySelector(`[data-mq-opt-actions="${idx}"]`);
+                if (!box) return;
+                const q = modalQuestionsDraft[idx];
+                const opts = String(q.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+                if (!q.optionActions) q.optionActions = {};
+                if (opts.length === 0) {
+                    box.innerHTML = '<p class="text-xs text-gray-400">輸入選項後可設定各選項作答後動作</p>';
+                    return;
+                }
+                box.innerHTML = `
+                    <div class="text-xs font-bold text-gray-500">各選項作答後動作：</div>
+                    <div class="space-y-1.5">
+                        ${opts.map(opt => {
+                            const act = q.optionActions[opt] === 'jump_sig' ? 'jump_sig' : 'next';
+                            return `
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs py-1 border-b border-gray-100 last:border-0">
+                                    <span class="font-bold text-gray-700">「${escapeHtml(opt)}」</span>
+                                    <div class="flex items-center gap-3">
+                                        <label class="inline-flex items-center gap-1 cursor-pointer">
+                                            <input type="radio" name="mq_act_${idx}_${escapeHtml(opt)}" data-mq-act-opt="${escapeHtml(opt)}" data-mq-act-idx="${idx}" value="next" ${act === 'next' ? 'checked' : ''} class="accent-[var(--accent)]">
+                                            <span>前往下一題</span>
+                                        </label>
+                                        <label class="inline-flex items-center gap-1 cursor-pointer text-[var(--danger)] font-bold">
+                                            <input type="radio" name="mq_act_${idx}_${escapeHtml(opt)}" data-mq-act-opt="${escapeHtml(opt)}" data-mq-act-idx="${idx}" value="jump_sig" ${act === 'jump_sig' ? 'checked' : ''} class="accent-[var(--danger)]">
+                                            <span>跳到簽名區</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                box.querySelectorAll('[data-mq-act-opt]').forEach(radio => {
+                    radio.onchange = () => {
+                        const qIdx = Number(radio.dataset.mqActIdx);
+                        const optName = radio.dataset.mqActOpt;
+                        if (!modalQuestionsDraft[qIdx].optionActions) modalQuestionsDraft[qIdx].optionActions = {};
+                        modalQuestionsDraft[qIdx].optionActions[optName] = radio.value;
+                    };
+                });
+            };
+
+            modalQuestionsDraft.forEach((q, idx) => {
+                if (q.type === 'choice') renderChoiceOptActions(idx);
             });
 
             container.querySelectorAll('[data-mq-type]').forEach(sel => {
@@ -1893,7 +1948,11 @@
                 inp.oninput = () => { modalQuestionsDraft[Number(inp.dataset.mqLabel)].label = inp.value; };
             });
             container.querySelectorAll('[data-mq-opts]').forEach(inp => {
-                inp.oninput = () => { modalQuestionsDraft[Number(inp.dataset.mqOpts)].options = inp.value; };
+                inp.oninput = () => {
+                    const i = Number(inp.dataset.mqOpts);
+                    modalQuestionsDraft[i].options = inp.value;
+                    renderChoiceOptActions(i);
+                };
             });
             container.querySelectorAll('[data-mq-del]').forEach(btn => {
                 btn.onclick = () => {
@@ -2120,6 +2179,9 @@
                     if (q.type === 'agree_disagree' && q.skipRestOnDisagree !== false && qVal === 'disagree') {
                         skipRest = true;
                     }
+                    if (q.type === 'choice' && q.optionActions?.[qVal] === 'jump_sig') {
+                        skipRest = true;
+                    }
                 }
             }
             if (!hasSigned) {
@@ -2157,6 +2219,9 @@
                         }
                     } else if (qVal) {
                         subAnswers.push({ label: q.label, answer: qVal });
+                        if (q.type === 'choice' && q.optionActions?.[qVal] === 'jump_sig') {
+                            skipRest = true;
+                        }
                     }
                 });
                 answersSnapshot[item.id] = {
