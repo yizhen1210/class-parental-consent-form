@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>115學年度608同意書填報區</title>
+    <meta name="description" content="請家長線上填寫並完成電子簽名送出。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="115學年度608同意書填報區">
+    <meta property="og:description" content="請家長線上填寫並完成電子簽名送出。">
 
     <!-- PWA / 桌面圖示 -->
     <link rel="manifest" href="manifest.json">
@@ -227,7 +231,21 @@
         }
         .title-edit-btn:hover { background: var(--accent); color: #fff; }
 
-        #loginBtn, #logoutBtn {
+        #loginBtn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            opacity: 0.22;
+            padding: 6px 10px;
+            border-radius: 50px;
+            font-family: inherit;
+            font-size: 0.85em;
+            white-space: nowrap;
+            transition: opacity 0.2s;
+            cursor: pointer;
+        }
+        #loginBtn:hover { opacity: 0.75; }
+        #logoutBtn {
             background: var(--header-btn-bg);
             padding: 8px 20px;
             border-radius: 50px;
@@ -236,10 +254,9 @@
             white-space: nowrap;
             transition: all 0.2s;
             cursor: pointer;
+            color: var(--danger);
+            border: 2px solid var(--danger);
         }
-        #loginBtn { color: var(--accent); border: 2px solid var(--accent); }
-        #loginBtn:hover { background: var(--accent); color: #fff; }
-        #logoutBtn { color: var(--danger); border: 2px solid var(--danger); }
         #logoutBtn:hover { background: var(--danger); color: #fff; }
 
         @media (max-width: 680px) {
@@ -373,7 +390,6 @@
             </h1>
         </div>
         <div class="header-actions">
-            <button id="loginBtn">老師登入</button>
             <button id="logoutBtn" class="admin-only hidden">登出</button>
         </div>
     </header>
@@ -576,6 +592,11 @@
                 </div>
             </section>
         </main>
+
+        <!-- 隱密管理入口（家長幾乎不會注意，老師可點此小鎖或連點標題圖示兩下登入） -->
+        <div class="flex justify-end mt-3 px-2">
+            <button id="loginBtn" title="管理登入" aria-label="管理登入">🔒</button>
+        </div>
     </div>
 
     <!-- ====== 學生同意書明細單 Modal（含 html2canvas 截圖匯出） ====== -->
@@ -1172,6 +1193,11 @@
                 signInWithPopup(auth, new GoogleAuthProvider()).catch(() => window.showAlert("登入失敗"));
             }
         };
+        if ($('themeDecoIcon')) {
+            $('themeDecoIcon').ondblclick = () => {
+                if (!isAdmin) $('loginBtn').click();
+            };
+        }
         $('logoutBtn').onclick = () => {
             if (hasFirebase) signOut(auth);
             else applyAdminUI(false);
