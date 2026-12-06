@@ -332,24 +332,19 @@
 
     <!-- ====== 主內容容器 ====== -->
     <div class="max-w-[1080px] mx-auto px-4 pb-16" data-gated>
-        <!-- 一鍵切換風格列 -->
-        <div class="theme-bar" id="themeSwitcher" role="group" aria-label="一鍵切換頁面風格">
-            <button type="button" class="theme-pill active" data-theme-btn="coffee">☕ 經典咖啡</button>
-            <button type="button" class="theme-pill" data-theme-btn="halloween">🎃 萬聖節</button>
-            <button type="button" class="theme-pill" data-theme-btn="christmas">🎄 聖誕節</button>
-            <button type="button" class="theme-pill" data-theme-btn="trip">🚌 班遊郊遊</button>
-        </div>
-
         <!-- 老師端分頁切換 -->
-        <div id="adminTabs" class="admin-only hidden flex bg-white rounded-t-[2rem] border-b border-gray-200 overflow-hidden shadow-sm">
-            <button id="tabFormBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]">
+        <div id="adminTabs" class="admin-only hidden flex flex-wrap bg-white rounded-t-[2rem] border-b border-gray-200 overflow-hidden shadow-sm">
+            <button id="tabFormBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]">
                 家長填寫表單
             </button>
-            <button id="tabStatsBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-gray-500 hover:bg-gray-50">
+            <button id="tabStatsBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-gray-500 hover:bg-gray-50">
                 回收統計與名單 (<span id="tabCountBadge">0</span>)
             </button>
-            <button id="tabManageBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-gray-500 hover:bg-gray-50">
-                同意書項目設定
+            <button id="tabManageBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-gray-500 hover:bg-gray-50">
+                同意書與風格設定
+            </button>
+            <button id="tabArchiveBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-gray-500 hover:bg-gray-50">
+                📦 同意書封存區
             </button>
         </div>
 
@@ -436,6 +431,10 @@
                             <div class="bg-[var(--accent-soft)] text-[var(--accent)] px-5 py-2.5 rounded-full font-bold text-lg">
                                 已回收：<span id="submittedCountText">0</span> 份
                             </div>
+                            <button type="button" id="archiveAllBtn"
+                                class="px-4 py-2.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition shadow-sm">
+                                📦 一鍵封存全班明細圖檔
+                            </button>
                             <button type="button" id="exportCsvBtn"
                                 class="px-4 py-2.5 rounded-full border-2 border-[var(--accent)] text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition">
                                 匯出 CSV 總表
@@ -459,26 +458,81 @@
                     </div>
                 </div>
 
-                <!-- 3. 老師端：同意書項目設定 -->
+                <!-- 3. 老師端：同意書項目與風格設定 -->
                 <div id="managePanel" class="hidden space-y-8">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-5 border-b border-gray-200">
+                    <!-- 風格切換設定 -->
+                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 space-y-4">
                         <div>
-                            <h2 class="text-2xl md:text-3xl font-bold text-[var(--accent)]">📝 管理同意書項目</h2>
-                            <p class="text-gray-500 mt-1">老師可自訂、新增或刪除要給家長簽署的同意書項目，儲存後即時同步</p>
+                            <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">🎨 頁面風格設定</h2>
+                            <p class="text-sm text-gray-500 mt-1">一鍵切換全班頁面主題風格，家長開啟填報區時也會套用此風格</p>
                         </div>
-                        <button type="button" id="addConsentItemBtn"
-                            class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition">
-                            ＋ 新增同意書項目
-                        </button>
+                        <div class="theme-bar !justify-start !mb-0" id="themeSwitcher" role="group" aria-label="一鍵切換頁面風格">
+                            <button type="button" class="theme-pill active" data-theme-btn="coffee">☕ 經典咖啡</button>
+                            <button type="button" class="theme-pill" data-theme-btn="halloween">🎃 萬聖節</button>
+                            <button type="button" class="theme-pill" data-theme-btn="christmas">🎄 聖誕節</button>
+                            <button type="button" class="theme-pill" data-theme-btn="trip">🚌 班遊郊遊</button>
+                        </div>
                     </div>
 
-                    <div id="manageItemsList" class="space-y-4"></div>
+                    <!-- 固定同意書範本（勾選發送） -->
+                    <div class="space-y-4">
+                        <div class="pb-3 border-b border-gray-200">
+                            <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📋 固定同意書範本</h2>
+                            <p class="text-sm text-gray-500 mt-1">勾選本次需要發給家長簽署的固定範本項目，儲存後即時同步至家長表單</p>
+                        </div>
+                        <div id="fixedTemplatesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <!-- 自訂同意書項目 -->
+                    <div class="space-y-4 pt-2">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-200">
+                            <div>
+                                <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📝 自訂同意書項目</h2>
+                                <p class="text-sm text-gray-500 mt-1">除了上方固定範本外，老師也可另外新增或編輯自訂項目</p>
+                            </div>
+                            <button type="button" id="addConsentItemBtn"
+                                class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition shrink-0">
+                                ＋ 新增自訂項目
+                            </button>
+                        </div>
+
+                        <div id="manageItemsList" class="space-y-4"></div>
+                    </div>
 
                     <div class="text-center pt-4">
                         <button type="button" id="saveManageItemsBtn"
                             class="px-10 py-3.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white text-xl font-bold shadow transition">
                             儲存項目設定
                         </button>
+                    </div>
+                </div>
+
+                <!-- 4. 老師端：同意書封存區（獨立分頁） -->
+                <div id="archivePanel" class="hidden space-y-8">
+                    <div id="archiveListView" class="space-y-6">
+                        <div class="pb-4 border-b border-gray-200">
+                            <h2 class="text-2xl md:text-3xl font-bold text-[var(--accent)]">📦 同意書封存區</h2>
+                            <p class="text-gray-500 mt-1">點擊下方封存的同意書名稱，即可檢視並下載該次全班學生的明細圖檔</p>
+                        </div>
+                        <div id="archiveFoldersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <div id="archiveDetailView" class="hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-200">
+                            <div class="space-y-1">
+                                <button type="button" id="backToArchiveListBtn"
+                                    class="inline-flex items-center gap-1 text-sm font-bold text-[var(--accent)] hover:underline mb-1">
+                                    ← 返回封存列表
+                                </button>
+                                <h2 id="archiveDetailTitle" class="text-2xl font-bold text-gray-800"></h2>
+                                <p id="archiveDetailMeta" class="text-sm text-gray-500"></p>
+                            </div>
+                            <button type="button" id="downloadArchiveAllBtn"
+                                class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition shrink-0">
+                                ⬇️ 批次下載全班圖檔
+                            </button>
+                        </div>
+                        <div id="archiveImagesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
                     </div>
                 </div>
             </section>
@@ -546,6 +600,37 @@
         </div>
     </div>
 
+    <!-- ====== 封存同意書命名 Modal ====== -->
+    <div id="archiveNameModal" class="modal-overlay">
+        <div class="modal-content text-left">
+            <p class="modal-title text-center">📦 一鍵封存全班明細圖檔</p>
+            <p class="text-sm text-gray-500 mb-4 text-center">將把目前已提交的 <span id="archiveTargetCount" class="font-bold text-[var(--accent)]">0</span> 位學生明細圖檔封存至「同意書封存區」</p>
+            <label class="block text-sm font-bold text-gray-600 mb-1">同意書名稱（將顯示於封存區列表）</label>
+            <input type="text" id="archiveNameInput" placeholder="例：115學年度608 開學各類同意書">
+            <div class="modal-actions">
+                <button type="button" id="cancelArchiveBtn" class="btn-cancel">取消</button>
+                <button type="button" id="confirmArchiveBtn" class="btn-ok">確定封存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 封存圖檔放大檢視 Modal ====== -->
+    <div id="archivePreviewModal" class="modal-overlay">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-gray-200 flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 id="archivePreviewTitle" class="text-xl font-bold text-gray-800"></h3>
+                <button type="button" id="closeArchivePreviewX" class="text-gray-400 hover:text-gray-700 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1 bg-gray-50 flex justify-center">
+                <img id="archivePreviewImg" alt="封存明細圖檔" class="max-w-full h-auto rounded-xl shadow border border-gray-200" />
+            </div>
+            <div class="p-4 bg-gray-100 border-t border-gray-200 flex gap-3">
+                <button type="button" id="downloadPreviewImgBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold hover:bg-gray-50 transition">下載此圖檔</button>
+                <button type="button" id="closeArchivePreviewBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ====== 密碼彈窗（登入模式 A 使用） ====== -->
     <div id="inputModal" class="modal-overlay">
         <div class="modal-content">
@@ -606,9 +691,44 @@
             measurementId: "G-1JB1TM8SPD"
         };
         const COLL_PATH = "consent_submissions";       // 流水帳集合名（每位家長提交一筆 document）
+        const ARCHIVE_COLL_PATH = "consent_archives";  // 封存紀錄集合名
         const ORDER_FIELD = "timestampMs";             // 排序欄位
         const ORDER_DIR = "asc";                       // asc=舊到新（利於同座號姓名去重保留最新）
         const SETTINGS_PATH = ["config", "consentMain"]; // 單一設定文件（標題、班級、同意書項目）
+
+        // 固定同意書範本（老師可於設定區勾選要發給家長的項目）
+        const FIXED_TEMPLATES = [
+            {
+                id: "field_trip",
+                title: "戶外教育／校外教學活動同意書",
+                description: "為拓展學生學習視野，本學期擬舉辦班級戶外教育活動，活動期間由導師及隨行人員全程照護，並依法投保團體平安保險。請問您是否同意貴子弟參加？"
+            },
+            {
+                id: "portrait_rights",
+                title: "學生肖像權使用授權同意書",
+                description: "同意校方及導師於課堂學習、校內活動及成果發表期間拍攝學生照片或影片，並僅限於班級聯絡、校內展示及非營利教育紀錄使用。"
+            },
+            {
+                id: "emergency_medical",
+                title: "緊急傷病聯繫與就醫授權同意書",
+                description: "若學生於在校期間發生突發疾病或意外受傷，除立即通知家長外，同意由學校護理人員及師長依緊急應變程序先行護送就醫。"
+            },
+            {
+                id: "digital_contact",
+                title: "班級數位聯繫平台與親師溝通同意書",
+                description: "同意導師透過班級電子聯絡管道（如班網、官方群組或通知單系統）發送班級事務公告與重要提醒。"
+            },
+            {
+                id: "class_trip",
+                title: "班遊活動參與及安全規範同意書",
+                description: "本班擬舉辦班級旅遊活動，活動期間將由導師與協助家長全程陪同照顧，請確認貴子弟身體狀況適合參加並同意遵守團體安全規範。"
+            },
+            {
+                id: "health_check",
+                title: "健康檢查／預防接種配合同意書",
+                description: "配合學校辦理學生定期健康檢查、視力口腔保健或季節性預防接種服務，同意依校方通知時程讓貴子弟參與相關檢查。"
+            }
+        ];
 
         // 登入模式：'A'=共用帳號只輸密碼；'B'=綁 1 個 Google 帳號；'C'=綁 2 個 Google 帳號
         const LOGIN_MODE = 'B';
@@ -686,6 +806,7 @@
         /* ---------- 通用資料層（流水帳型 + 設定文件） ---------- */
         const LOCAL_RECORDS_KEY = 'parentConsentRecordsLocal';
         const LOCAL_SETTINGS_KEY = 'parentConsentSettingsLocal';
+        const LOCAL_ARCHIVES_KEY = 'parentConsentArchivesLocal';
 
         function getLocalRecords() {
             try { return JSON.parse(localStorage.getItem(LOCAL_RECORDS_KEY) || '[]'); } catch { return []; }
@@ -759,6 +880,78 @@
                 setLocalSettings(merged);
                 settings = merged;
                 renderPublic(records, settings, { error: false });
+            }
+        }
+
+        /* ---------- 封存紀錄存取層 ---------- */
+        async function createArchiveBatch(archiveName, studentImages, cfg) {
+            const meta = {
+                archiveName,
+                year: cfg.year,
+                className: cfg.className,
+                studentCount: studentImages.length,
+                timestamp: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }),
+                timestampMs: Date.now()
+            };
+            if (hasFirebase) {
+                const archiveDocRef = await addDoc(collection(db, ARCHIVE_COLL_PATH), meta);
+                const studentsCol = collection(db, ARCHIVE_COLL_PATH, archiveDocRef.id, 'students');
+                // 分批寫入 subcollection，避免單一文件超過 1MB 限制
+                for (let i = 0; i < studentImages.length; i += 20) {
+                    const batch = writeBatch(db);
+                    studentImages.slice(i, i + 20).forEach(st => {
+                        const stRef = doc(studentsCol);
+                        batch.set(stRef, st);
+                    });
+                    await batch.commit();
+                }
+                return archiveDocRef.id;
+            } else {
+                let list = [];
+                try { list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]'); } catch {}
+                const id = 'arch_' + Date.now();
+                list.unshift({ id, ...meta, students: studentImages });
+                localStorage.setItem(LOCAL_ARCHIVES_KEY, JSON.stringify(list));
+                return id;
+            }
+        }
+
+        async function fetchArchiveList() {
+            if (hasFirebase) {
+                const snap = await getDocs(query(collection(db, ARCHIVE_COLL_PATH), orderBy('timestampMs', 'desc')));
+                return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            } else {
+                try { return JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]'); } catch { return []; }
+            }
+        }
+
+        async function fetchArchiveStudents(archiveId) {
+            if (hasFirebase) {
+                const snap = await getDocs(collection(db, ARCHIVE_COLL_PATH, archiveId, 'students'));
+                return snap.docs.map(d => d.data()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
+            } else {
+                try {
+                    const list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]');
+                    const found = list.find(a => a.id === archiveId);
+                    return (found?.students || []).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
+                } catch { return []; }
+            }
+        }
+
+        async function deleteArchiveBatch(archiveId) {
+            if (hasFirebase) {
+                const stSnap = await getDocs(collection(db, ARCHIVE_COLL_PATH, archiveId, 'students'));
+                for (let i = 0; i < stSnap.docs.length; i += 400) {
+                    const batch = writeBatch(db);
+                    stSnap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                    await batch.commit();
+                }
+                await deleteDoc(doc(db, ARCHIVE_COLL_PATH, archiveId));
+            } else {
+                try {
+                    const list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]').filter(a => a.id !== archiveId);
+                    localStorage.setItem(LOCAL_ARCHIVES_KEY, JSON.stringify(list));
+                } catch {}
             }
         }
 
@@ -925,14 +1118,16 @@
             const isForm = tab === 'form';
             const isStats = tab === 'stats';
             const isManage = tab === 'manage';
+            const isArchive = tab === 'archive';
 
             $('parentFormSection').classList.toggle('hidden', !isForm);
             $('adminArea').classList.toggle('hidden', isForm || !isAdmin);
             $('statsPanel').classList.toggle('hidden', !isStats);
             $('managePanel').classList.toggle('hidden', !isManage);
+            $('archivePanel').classList.toggle('hidden', !isArchive);
 
             const setTabStyle = (btn, active) => {
-                btn.className = `flex-1 py-4 text-lg md:text-xl font-bold transition-colors ${
+                btn.className = `flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors ${
                     active
                         ? 'text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]'
                         : 'text-gray-500 hover:bg-gray-50'
@@ -941,15 +1136,19 @@
             setTabStyle($('tabFormBtn'), isForm);
             setTabStyle($('tabStatsBtn'), isStats);
             setTabStyle($('tabManageBtn'), isManage);
+            setTabStyle($('tabArchiveBtn'), isArchive);
         }
 
         $('tabFormBtn').onclick = () => switchTab('form');
         $('tabStatsBtn').onclick = () => switchTab('stats');
         $('tabManageBtn').onclick = () => {
-            const activeSettings = getActiveSettings();
-            editableItemsDraft = JSON.parse(JSON.stringify(activeSettings.items || []));
+            initManageDraft();
             renderManageItems();
             switchTab('manage');
+        };
+        $('tabArchiveBtn').onclick = () => {
+            switchTab('archive');
+            renderArchiveListView();
         };
 
         /* ---------- 簽名板邏輯 ---------- */
@@ -1036,7 +1235,15 @@
         }
 
         document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-            btn.addEventListener('click', () => applyTheme(btn.dataset.themeBtn));
+            btn.addEventListener('click', async () => {
+                const key = btn.dataset.themeBtn;
+                applyTheme(key);
+                if (isAdmin) {
+                    try {
+                        await saveSettings({ ...getActiveSettings(), theme: key });
+                    } catch {}
+                }
+            });
         });
         applyTheme(localStorage.getItem('consent_theme') || 'coffee');
 
@@ -1047,6 +1254,7 @@
                 className: settings?.className ?? DEFAULT_SETTINGS.className,
                 totalStudents: settings?.totalStudents ?? DEFAULT_SETTINGS.totalStudents,
                 notice: settings?.notice ?? DEFAULT_SETTINGS.notice,
+                theme: settings?.theme ?? localStorage.getItem('consent_theme') ?? 'coffee',
                 items: (settings?.items && settings.items.length > 0) ? settings.items : DEFAULT_SETTINGS.items
             };
         }
@@ -1070,6 +1278,7 @@
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
+            if (cfg.theme) applyTheme(cfg.theme);
             const titleText = `${cfg.year}${cfg.className}`.trim();
             $('headerTitleText').textContent = titleText;
             document.title = `${titleText}同意書填報區`;
@@ -1200,28 +1409,78 @@
             }
         }
 
-        function loadEditor(currentSettings) {
+        let selectedTemplateIds = new Set();
+
+        function initManageDraft() {
             const cfg = getActiveSettings();
-            editableItemsDraft = JSON.parse(JSON.stringify(cfg.items));
+            const fixedIds = new Set(FIXED_TEMPLATES.map(t => t.id));
+            selectedTemplateIds = new Set();
+            const customItems = [];
+            (cfg.items || []).forEach(item => {
+                if (fixedIds.has(item.id)) {
+                    selectedTemplateIds.add(item.id);
+                } else {
+                    customItems.push({ ...item });
+                }
+            });
+            editableItemsDraft = customItems;
+        }
+
+        function loadEditor(currentSettings) {
+            initManageDraft();
             editorReady = true;
         }
 
         /* ---------- 老師管理同意書項目 UI ---------- */
         function renderManageItems() {
+            // 1. 固定同意書範本勾選區
+            const tplList = $('fixedTemplatesList');
+            tplList.innerHTML = '';
+            FIXED_TEMPLATES.forEach(tpl => {
+                const checked = selectedTemplateIds.has(tpl.id);
+                const label = document.createElement('label');
+                label.className = `flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition ${
+                    checked
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent)] shadow-sm'
+                        : 'bg-[var(--surface-soft)] border-gray-200 hover:border-[var(--line)]'
+                }`;
+                label.innerHTML = `
+                    <input type="checkbox" data-tpl-id="${escapeHtml(tpl.id)}" ${checked ? 'checked' : ''}
+                        class="mt-1 w-5 h-5 accent-[var(--accent)] shrink-0">
+                    <div class="space-y-1">
+                        <div class="font-bold text-gray-800 text-base md:text-lg">${escapeHtml(tpl.title)}</div>
+                        <p class="text-xs md:text-sm text-gray-500 leading-relaxed">${escapeHtml(tpl.description)}</p>
+                    </div>
+                `;
+                tplList.appendChild(label);
+            });
+
+            tplList.querySelectorAll('input[data-tpl-id]').forEach(cb => {
+                cb.onchange = () => {
+                    if (cb.checked) selectedTemplateIds.add(cb.dataset.tplId);
+                    else selectedTemplateIds.delete(cb.dataset.tplId);
+                    renderManageItems();
+                };
+            });
+
+            // 2. 自訂同意書項目區
             const list = $('manageItemsList');
             list.innerHTML = '';
+            if (editableItemsDraft.length === 0) {
+                list.innerHTML = '<p class="text-sm text-gray-400 py-2">目前無自訂項目，可點擊右上方「＋ 新增自訂項目」加入。</p>';
+            }
             editableItemsDraft.forEach((item, idx) => {
                 const row = document.createElement('div');
                 row.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-5 space-y-3';
                 row.innerHTML = `
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-[var(--accent)]">項目 ${idx + 1}</span>
+                        <span class="font-bold text-[var(--accent)]">自訂項目 ${idx + 1}</span>
                         <button type="button" data-del-idx="${idx}"
                             class="text-sm px-3 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 hover:bg-red-100 font-bold">
                             刪除
                         </button>
                     </div>
-                    <input type="text" data-title-idx="${idx}" value="${escapeHtml(item.title)}" placeholder="同意書標題（例：一、校外教學同意書）"
+                    <input type="text" data-title-idx="${idx}" value="${escapeHtml(item.title)}" placeholder="同意書標題（例：校外教學同意書）"
                         class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-lg">
                     <textarea data-desc-idx="${idx}" rows="2" placeholder="同意書說明文字"
                         class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-base">${escapeHtml(item.description)}</textarea>
@@ -1237,10 +1496,6 @@
             });
             list.querySelectorAll('[data-del-idx]').forEach(btn => {
                 btn.onclick = () => {
-                    if (editableItemsDraft.length <= 1) {
-                        window.showAlert('至少需保留一項同意書項目！');
-                        return;
-                    }
                     editableItemsDraft.splice(Number(btn.dataset.delIdx), 1);
                     renderManageItems();
                 };
@@ -1250,21 +1505,29 @@
         $('addConsentItemBtn').onclick = () => {
             editableItemsDraft.push({
                 id: 'item_' + Date.now(),
-                title: `新同意書項目 ${editableItemsDraft.length + 1}`,
+                title: `自訂同意書項目 ${editableItemsDraft.length + 1}`,
                 description: '請填寫此項同意書的詳細說明內容。'
             });
             renderManageItems();
         };
 
         $('saveManageItemsBtn').onclick = async () => {
-            const valid = editableItemsDraft.every(it => it.title.trim() && it.description.trim());
-            if (!valid) {
-                window.showAlert('請確認每項同意書的標題與說明皆已填寫！');
+            const validCustom = editableItemsDraft.every(it => it.title.trim() && it.description.trim());
+            if (!validCustom) {
+                window.showAlert('請確認每項自訂同意書的標題與說明皆已填寫！');
+                return;
+            }
+            const enabledFixed = FIXED_TEMPLATES
+                .filter(tpl => selectedTemplateIds.has(tpl.id))
+                .map(tpl => ({ ...tpl }));
+            const mergedItems = [...enabledFixed, ...editableItemsDraft];
+            if (mergedItems.length === 0) {
+                window.showAlert('請至少勾選一項固定範本或新增一項自訂同意書！');
                 return;
             }
             try {
-                await saveSettings({ ...getActiveSettings(), items: editableItemsDraft });
-                window.showAlert('同意書項目已儲存並同步！');
+                await saveSettings({ ...getActiveSettings(), items: mergedItems });
+                window.showAlert('同意書項目與設定已儲存並同步！');
             } catch {
                 window.showAlert('儲存失敗，請檢查網路連線。');
             }
@@ -1426,73 +1689,427 @@
             }
         };
 
-        $('saveReceiptImgBtn').onclick = async () => {
-            const element = $('receiptContent');
-            if (!element || !currentDetailRecord) return;
-            if (!window.html2canvas) {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-                document.body.appendChild(script);
-                await new Promise((resolve, reject) => {
-                    script.onload = resolve;
-                    script.onerror = reject;
+        /* ---------- Canvas 2D 繪製學生明細圖檔（確保文字垂直置中與簽名完整呈現） ---------- */
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function wrapCanvasText(ctx, text, maxWidth) {
+            const chars = Array.from(String(text || ''));
+            const lines = [];
+            let line = '';
+            for (const ch of chars) {
+                const test = line + ch;
+                if (ctx.measureText(test).width > maxWidth && line) {
+                    lines.push(line);
+                    line = ch;
+                } else {
+                    line = test;
+                }
+            }
+            if (line) lines.push(line);
+            return lines.length ? lines : [''];
+        }
+
+        async function renderReceiptCanvas(sub, cfg) {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready.catch(() => {});
+            }
+            let sigImg = null;
+            if (sub.signatureDataUrl) {
+                sigImg = await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = sub.signatureDataUrl;
                 });
             }
-            const origSigImg = $('receiptSigImg');
-            if (origSigImg && origSigImg.src) {
-                if (!origSigImg.complete) {
-                    await new Promise(resolve => {
-                        origSigImg.onload = resolve;
-                        origSigImg.onerror = resolve;
+
+            const W = 680;
+            const PAD = 34;
+            const INNER_W = W - PAD * 2;
+            const SCALE = 2;
+            const FONT_FAMILY = "'Iansui', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
+
+            const measureCanvas = document.createElement('canvas');
+            const mCtx = measureCanvas.getContext('2d');
+            const entries = Object.values(sub.answers || {});
+
+            // 預先計算各項目高度
+            const pillW = 88;
+            const pillH = 34;
+            const titleMaxW = INNER_W - 36 - pillW - 14;
+            const rowLayouts = entries.map(ans => {
+                mCtx.font = `700 17px ${FONT_FAMILY}`;
+                const titleLines = wrapCanvasText(mCtx, ans.title, titleMaxW);
+                let noteLines = [];
+                if (ans.note) {
+                    mCtx.font = `400 13.5px ${FONT_FAMILY}`;
+                    noteLines = wrapCanvasText(mCtx, `備註：${ans.note}`, INNER_W - 36);
+                }
+                const titleBlockH = titleLines.length * 24;
+                const mainH = Math.max(titleBlockH, pillH);
+                const noteH = noteLines.length > 0 ? 8 + noteLines.length * 19 : 0;
+                const boxH = 16 + mainH + noteH + 16;
+                return { ans, titleLines, noteLines, boxH, mainH };
+            });
+
+            const headerH = 92;
+            const divider1H = 26;
+            const rowsTotalH = rowLayouts.reduce((s, r) => s + r.boxH + 14, 0);
+            const divider2H = 24;
+            const sigLabelH = 28;
+            const sigBoxH = 132;
+            const totalH = PAD + headerH + divider1H + rowsTotalH + divider2H + sigLabelH + sigBoxH + PAD;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = W * SCALE;
+            canvas.height = totalH * SCALE;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(SCALE, SCALE);
+
+            // 白色背景
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, totalH);
+
+            const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6f4e37';
+            const successColor = getComputedStyle(document.documentElement).getPropertyValue('--success').trim() || '#3c7a57';
+            const dangerColor = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || '#c05640';
+
+            let y = PAD;
+            // 標題區
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = accentColor;
+            ctx.font = `700 15px ${FONT_FAMILY}`;
+            ctx.fillText(`${cfg.year}${cfg.className} 家長同意書回執明細`, PAD, y);
+
+            ctx.fillStyle = '#1f2937';
+            ctx.font = `700 26px ${FONT_FAMILY}`;
+            ctx.fillText(`${String(sub.seatNo).padStart(2, '0')} 號 ${sub.studentName}`, PAD, y + 24);
+
+            ctx.fillStyle = '#6b7280';
+            ctx.font = `400 14px ${FONT_FAMILY}`;
+            ctx.fillText(`家長：${sub.parentName} ｜ 提交時間：${sub.timestamp || ''}`, PAD, y + 60);
+            y += headerH;
+
+            // 虛線分隔線 1
+            ctx.save();
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(PAD, y + 6);
+            ctx.lineTo(W - PAD, y + 6);
+            ctx.stroke();
+            ctx.restore();
+            y += divider1H;
+
+            // 各項同意書卡片（文字精準垂直置中）
+            rowLayouts.forEach(({ ans, titleLines, noteLines, boxH, mainH }) => {
+                drawRoundRect(ctx, PAD, y, INNER_W, boxH, 16);
+                ctx.fillStyle = '#f9fafb';
+                ctx.fill();
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                const contentTop = y + 16;
+                // 項目標題（垂直置中於 mainH）
+                ctx.fillStyle = '#1f2937';
+                ctx.font = `700 17px ${FONT_FAMILY}`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                const lineH = 24;
+                const firstLineCenterY = contentTop + (mainH - (titleLines.length - 1) * lineH) / 2;
+                titleLines.forEach((line, idx) => {
+                    ctx.fillText(line, PAD + 18, firstLineCenterY + idx * lineH);
+                });
+
+                // 右側同意／不同意膠囊（文字精準置中於膠囊正中央）
+                const isAgree = ans.choice === 'agree';
+                const pillX = PAD + INNER_W - 18 - pillW;
+                const pillY = contentTop + (mainH - pillH) / 2;
+                drawRoundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+                ctx.fillStyle = isAgree ? '#d1fae5' : '#fee2e2';
+                ctx.fill();
+
+                ctx.fillStyle = isAgree ? successColor : dangerColor;
+                ctx.font = `700 14px ${FONT_FAMILY}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isAgree ? '✔ 同意' : '✖ 不同意', pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+                // 備註
+                if (noteLines.length > 0) {
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = `400 13.5px ${FONT_FAMILY}`;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    const noteStartY = contentTop + mainH + 8;
+                    noteLines.forEach((nLine, idx) => {
+                        ctx.fillText(nLine, PAD + 18, noteStartY + idx * 19);
                     });
                 }
-                if (origSigImg.decode) {
-                    await origSigImg.decode().catch(() => {});
-                }
+                y += boxH + 14;
+            });
+
+            // 虛線分隔線 2
+            ctx.save();
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(PAD, y + 6);
+            ctx.lineTo(W - PAD, y + 6);
+            ctx.stroke();
+            ctx.restore();
+            y += divider2H;
+
+            // 家長電子簽名區
+            ctx.fillStyle = '#6b7280';
+            ctx.font = `700 14px ${FONT_FAMILY}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('家長電子簽名：', PAD, y);
+            y += sigLabelH;
+
+            drawRoundRect(ctx, PAD, y, INNER_W, sigBoxH, 14);
+            ctx.fillStyle = '#fcfcfb';
+            ctx.fill();
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            if (sigImg && sigImg.naturalWidth > 0) {
+                const maxW = INNER_W - 24;
+                const maxH = sigBoxH - 16;
+                const ratio = Math.min(maxW / sigImg.naturalWidth, maxH / sigImg.naturalHeight);
+                const drawW = sigImg.naturalWidth * ratio;
+                const drawH = sigImg.naturalHeight * ratio;
+                const drawX = PAD + (INNER_W - drawW) / 2;
+                const drawY = y + (sigBoxH - drawH) / 2;
+                ctx.drawImage(sigImg, drawX, drawY, drawW, drawH);
             }
+
+            return canvas;
+        }
+
+        $('saveReceiptImgBtn').onclick = async () => {
+            if (!currentDetailRecord) return;
+            const btn = $('saveReceiptImgBtn');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '產生圖檔中...';
             try {
-                const canvas = await window.html2canvas(element, {
-                    scale: 2,
-                    backgroundColor: '#ffffff',
-                    useCORS: true,
-                    allowTaint: true,
-                    onclone: (clonedDoc) => {
-                        // 1. 修正 html2canvas 繪製芫荽體時的垂直置中偏移
-                        clonedDoc.querySelectorAll('.receipt-row-title').forEach(el => {
-                            el.style.position = 'relative';
-                            el.style.top = '-3px';
-                        });
-                        clonedDoc.querySelectorAll('.receipt-badge').forEach(el => {
-                            el.style.display = 'inline-block';
-                            el.style.lineHeight = '1';
-                            el.style.paddingTop = '6px';
-                            el.style.paddingBottom = '10px';
-                        });
-                        // 2. 將簽名 <img> 轉為 <canvas> 確保匯出時完整呈現不消失
-                        const clonedImg = clonedDoc.getElementById('receiptSigImg');
-                        if (clonedImg && origSigImg && origSigImg.naturalWidth > 0) {
-                            const rect = origSigImg.getBoundingClientRect();
-                            const drawW = Math.max(Math.round(rect.width), 1);
-                            const drawH = Math.max(Math.round(rect.height), 1);
-                            const sigCloneCanvas = clonedDoc.createElement('canvas');
-                            sigCloneCanvas.width = drawW * 2;
-                            sigCloneCanvas.height = drawH * 2;
-                            sigCloneCanvas.style.width = `${drawW}px`;
-                            sigCloneCanvas.style.height = `${drawH}px`;
-                            sigCloneCanvas.style.display = 'block';
-                            const ctx = sigCloneCanvas.getContext('2d');
-                            ctx.drawImage(origSigImg, 0, 0, sigCloneCanvas.width, sigCloneCanvas.height);
-                            clonedImg.replaceWith(sigCloneCanvas);
-                        }
-                    }
-                });
+                const canvas = await renderReceiptCanvas(currentDetailRecord, getActiveSettings());
                 const link = document.createElement('a');
                 link.href = canvas.toDataURL('image/png');
                 link.download = `${currentDetailRecord.seatNo}號_${currentDetailRecord.studentName}_同意書明細.png`;
                 link.click();
-            } catch {
+            } catch (err) {
+                console.error(err);
                 window.showAlert('匯出圖檔失敗，請重試');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
             }
+        };
+
+        /* ---------- 一鍵封存全班明細圖檔與「同意書封存區」 ---------- */
+        let currentArchiveDetailMeta = null;
+        let currentArchiveStudents = [];
+        let currentPreviewStudent = null;
+
+        $('archiveAllBtn').onclick = () => {
+            const uniqueList = getUniqueSubmissions(records);
+            if (uniqueList.length === 0) {
+                window.showAlert('目前尚無已提交的學生紀錄可供封存！');
+                return;
+            }
+            const cfg = getActiveSettings();
+            const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+            $('archiveTargetCount').textContent = uniqueList.length;
+            $('archiveNameInput').value = `${cfg.year}${cfg.className} 同意書明細 (${today})`;
+            $('archiveNameModal').style.display = 'flex';
+            setTimeout(() => $('archiveNameInput').focus(), 50);
+        };
+
+        $('cancelArchiveBtn').onclick = () => { $('archiveNameModal').style.display = 'none'; };
+
+        $('confirmArchiveBtn').onclick = async () => {
+            const archiveName = $('archiveNameInput').value.trim();
+            if (!archiveName) {
+                window.showAlert('請輸入要顯示於封存區的同意書名稱！');
+                return;
+            }
+            const uniqueList = getUniqueSubmissions(records);
+            if (uniqueList.length === 0) return;
+
+            const btn = $('confirmArchiveBtn');
+            btn.disabled = true;
+            btn.textContent = '封存中...';
+            try {
+                const cfg = getActiveSettings();
+                const studentImages = [];
+                for (const sub of uniqueList) {
+                    const canvas = await renderReceiptCanvas(sub, cfg);
+                    // 使用 WebP 兼顧高畫質與輕量化儲存空間
+                    let dataUrl = canvas.toDataURL('image/webp', 0.88);
+                    if (!dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                    }
+                    studentImages.push({
+                        seatNo: sub.seatNo,
+                        studentName: sub.studentName,
+                        parentName: sub.parentName,
+                        imageDataUrl: dataUrl
+                    });
+                }
+                await createArchiveBatch(archiveName, studentImages, cfg);
+                $('archiveNameModal').style.display = 'none';
+                window.showAlert(`已成功封存「${archiveName}」（共 ${studentImages.length} 份明細圖檔）！可至「同意書封存區」分頁檢視。`);
+            } catch (err) {
+                console.error(err);
+                window.showAlert('封存失敗，請檢查網路連線或儲存空間。');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '確定封存';
+            }
+        };
+
+        async function renderArchiveListView() {
+            $('archiveListView').classList.remove('hidden');
+            $('archiveDetailView').classList.add('hidden');
+            const container = $('archiveFoldersList');
+            container.innerHTML = '<p class="text-gray-400 col-span-full py-4">載入封存紀錄中...</p>';
+            try {
+                const list = await fetchArchiveList();
+                container.innerHTML = '';
+                if (list.length === 0) {
+                    container.innerHTML = '<p class="text-gray-400 text-lg col-span-full py-6 text-center">目前尚無任何封存紀錄。請至「回收統計與名單」點擊「一鍵封存全班明細圖檔」。</p>';
+                    return;
+                }
+                list.forEach(arch => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-[var(--surface-soft)] border-2 border-[var(--line)]/60 hover:border-[var(--accent)] rounded-3xl p-6 flex items-center justify-between gap-4 cursor-pointer transition shadow-sm hover:shadow-md';
+                    card.innerHTML = `
+                        <div class="space-y-1 text-left">
+                            <div class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <span>📁</span>
+                                <span>${escapeHtml(arch.archiveName)}</span>
+                            </div>
+                            <p class="text-sm text-gray-500">封存時間：${escapeHtml(arch.timestamp || '')} ｜ 共 ${arch.studentCount || 0} 位學生</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" data-del-arch="${escapeHtml(arch.id)}"
+                                class="px-3 py-1.5 rounded-full text-sm font-bold text-[var(--danger)] bg-red-50 border border-red-200 hover:bg-red-100">
+                                刪除
+                            </button>
+                            <span class="text-[var(--accent)] font-bold text-lg">檢視 →</span>
+                        </div>
+                    `;
+                    card.onclick = (e) => {
+                        if (e.target.closest('[data-del-arch]')) return;
+                        openArchiveDetailView(arch);
+                    };
+                    const delBtn = card.querySelector('[data-del-arch]');
+                    delBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        const ok = await askConfirm(`確定要刪除封存紀錄「${arch.archiveName}」嗎？`);
+                        if (!ok) return;
+                        try {
+                            await deleteArchiveBatch(arch.id);
+                            renderArchiveListView();
+                        } catch {
+                            window.showAlert('刪除封存失敗，請重試。');
+                        }
+                    };
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<p class="text-[var(--danger)] col-span-full">載入封存紀錄失敗，請重試。</p>';
+            }
+        }
+
+        async function openArchiveDetailView(arch) {
+            currentArchiveDetailMeta = arch;
+            $('archiveListView').classList.add('hidden');
+            $('archiveDetailView').classList.remove('hidden');
+            $('archiveDetailTitle').textContent = `📁 ${arch.archiveName}`;
+            $('archiveDetailMeta').textContent = `封存時間：${arch.timestamp || ''} ｜ 共 ${arch.studentCount || 0} 份圖檔`;
+
+            const grid = $('archiveImagesGrid');
+            grid.innerHTML = '<p class="text-gray-400 col-span-full py-4">載入全班圖檔中...</p>';
+            try {
+                currentArchiveStudents = await fetchArchiveStudents(arch.id);
+                grid.innerHTML = '';
+                if (currentArchiveStudents.length === 0) {
+                    grid.innerHTML = '<p class="text-gray-400 col-span-full">此封存紀錄沒有圖檔。</p>';
+                    return;
+                }
+                currentArchiveStudents.forEach(st => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 flex flex-col gap-3 shadow-sm';
+                    const title = `${String(st.seatNo).padStart(2, '0')} 號 ${st.studentName}`;
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-gray-800">${escapeHtml(title)}</span>
+                            <span class="text-xs text-gray-500">家長：${escapeHtml(st.parentName || '')}</span>
+                        </div>
+                        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden cursor-pointer hover:opacity-90 transition" data-preview-img>
+                            <img src="${st.imageDataUrl}" alt="${escapeHtml(title)}" class="w-full h-48 object-contain" />
+                        </div>
+                        <button type="button" data-dl-img
+                            class="w-full py-2 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition text-sm">
+                            ⬇️ 下載圖檔
+                        </button>
+                    `;
+                    item.querySelector('[data-preview-img]').onclick = () => {
+                        currentPreviewStudent = st;
+                        $('archivePreviewTitle').textContent = `${title}（家長：${st.parentName || ''}）`;
+                        $('archivePreviewImg').src = st.imageDataUrl;
+                        $('archivePreviewModal').style.display = 'flex';
+                    };
+                    item.querySelector('[data-dl-img]').onclick = () => downloadStudentArchiveImg(st);
+                    grid.appendChild(item);
+                });
+            } catch (err) {
+                console.error(err);
+                grid.innerHTML = '<p class="text-[var(--danger)] col-span-full">載入圖檔失敗，請重試。</p>';
+            }
+        }
+
+        function downloadStudentArchiveImg(st) {
+            const link = document.createElement('a');
+            link.href = st.imageDataUrl;
+            const ext = st.imageDataUrl.startsWith('data:image/webp') ? 'webp' : (st.imageDataUrl.startsWith('data:image/jpeg') ? 'jpg' : 'png');
+            link.download = `${st.seatNo}號_${st.studentName}_同意書明細.${ext}`;
+            link.click();
+        }
+
+        $('backToArchiveListBtn').onclick = () => renderArchiveListView();
+
+        $('downloadArchiveAllBtn').onclick = async () => {
+            if (!currentArchiveStudents.length) return;
+            for (const st of currentArchiveStudents) {
+                downloadStudentArchiveImg(st);
+                await new Promise(r => setTimeout(r, 180));
+            }
+        };
+
+        const closeArchivePreview = () => { $('archivePreviewModal').style.display = 'none'; currentPreviewStudent = null; };
+        $('closeArchivePreviewBtn').onclick = closeArchivePreview;
+        $('closeArchivePreviewX').onclick = closeArchivePreview;
+        $('downloadPreviewImgBtn').onclick = () => {
+            if (currentPreviewStudent) downloadStudentArchiveImg(currentPreviewStudent);
         };
 
         $('exportCsvBtn').onclick = () => {
