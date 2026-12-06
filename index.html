@@ -641,6 +641,26 @@
         </div>
     </div>
 
+    <!-- ====== 延伸題目選項人數統計 Modal ====== -->
+    <div id="followUpStatsModal" class="modal-overlay">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-gray-200 flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-start gap-3">
+                <div class="text-left">
+                    <h3 id="followUpStatsTitle" class="text-xl font-bold text-[var(--accent)]"></h3>
+                    <p id="followUpStatsSub" class="text-sm text-gray-500 mt-0.5"></p>
+                </div>
+                <button type="button" id="closeFollowUpStatsX" class="text-gray-400 hover:text-gray-700 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="followUpStatsBody" class="p-6 overflow-y-auto flex-1 space-y-5 text-left"></div>
+            <div class="p-4 bg-gray-100 border-t border-gray-200">
+                <button type="button" id="closeFollowUpStatsBtn"
+                    class="w-full py-2.5 px-4 rounded-xl bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ====== 標題與班級設定 Modal ====== -->
     <div id="settingsModal" class="modal-overlay">
         <div class="modal-content text-left">
@@ -1644,32 +1664,88 @@
 
             const statsContainer = $('statsCardsContainer');
             statsContainer.innerHTML = '';
-            cfg.items.forEach(item => {
-                let agreeCount = 0, disagreeCount = 0;
-                const disagreeNames = [];
-                uniqueList.forEach(sub => {
-                    const ans = sub.answers?.[item.id];
-                    if (ans?.choice === 'agree') agreeCount++;
-                    else if (ans?.choice === 'disagree') {
-                        disagreeCount++;
-                        disagreeNames.push(`${sub.seatNo}號 ${sub.studentName}`);
-                    }
-                });
-                const total = agreeCount + disagreeCount;
-                const agreePct = total > 0 ? Math.round((agreeCount / total) * 100) : 0;
+            cfg.items.forEach(rawItem => {
+                const item = normalizeConsentItem(rawItem);
+                const questions = item.questions || [];
+                const hasFollowUp = questions.length > 1;
+                const firstQ = questions[0];
 
                 const card = document.createElement('div');
                 card.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-3xl p-6 space-y-4';
+
+                if (firstQ && firstQ.type === 'choice') {
+                    const opts = String(firstQ.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+                    const optBuckets = new Map(opts.map(o => [o, []]));
+                    uniqueList.forEach(sub => {
+                        const ans = sub.answers?.[item.id];
+                        const found = (ans?.subAnswers || []).find(sa => sa.label === firstQ.label);
+                        const val = found?.answer || '';
+                        if (val) {
+                            if (!optBuckets.has(val)) optBuckets.set(val, []);
+                            optBuckets.get(val).push(sub);
+                        }
+                    });
+
+                    card.innerHTML = `
+                        <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                        <div class="grid grid-cols-2 gap-3 text-center">
+                            ${Array.from(optBuckets.entries()).map(([optLabel, subs]) => `
+                                <div ${hasFollowUp ? `data-followup-opt="${escapeHtml(optLabel)}"` : ''}
+                                    class="bg-white rounded-2xl p-3 border border-gray-200 ${
+                                        hasFollowUp ? 'cursor-pointer hover:border-[var(--accent)] hover:shadow-md transition' : ''
+                                    }">
+                                    <div class="text-sm text-gray-500">${escapeHtml(optLabel)}</div>
+                                    <div class="text-3xl font-bold text-[var(--accent)]">${subs.length} <span class="text-sm font-normal">人</span></div>
+                                    ${hasFollowUp ? `<div class="text-xs text-[var(--accent)] font-bold mt-1">點擊查看後續統計 🔍</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    if (hasFollowUp) {
+                        card.querySelectorAll('[data-followup-opt]').forEach(box => {
+                            box.onclick = () => {
+                                const optLabel = box.dataset.followupOpt;
+                                openFollowUpStatsModal(item, optLabel, optBuckets.get(optLabel) || []);
+                            };
+                        });
+                    }
+                    statsContainer.appendChild(card);
+                    return;
+                }
+
+                const agreeSubs = [];
+                const disagreeSubs = [];
+                const disagreeNames = [];
+                uniqueList.forEach(sub => {
+                    const ans = sub.answers?.[item.id];
+                    if (ans?.choice === 'agree') {
+                        agreeSubs.push(sub);
+                    } else if (ans?.choice === 'disagree') {
+                        disagreeSubs.push(sub);
+                        disagreeNames.push(`${sub.seatNo}號 ${sub.studentName}`);
+                    }
+                });
+                const total = agreeSubs.length + disagreeSubs.length;
+                const agreePct = total > 0 ? Math.round((agreeSubs.length / total) * 100) : 0;
+
                 card.innerHTML = `
                     <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
                     <div class="grid grid-cols-2 gap-3 text-center">
-                        <div class="bg-white rounded-2xl p-3 border border-emerald-100">
+                        <div ${hasFollowUp ? 'data-followup-agree' : ''}
+                            class="bg-white rounded-2xl p-3 border border-emerald-100 ${
+                                hasFollowUp ? 'cursor-pointer hover:border-[var(--success)] hover:shadow-md transition' : ''
+                            }">
                             <div class="text-sm text-gray-500">同意</div>
-                            <div class="text-3xl font-bold text-[var(--success)]">${agreeCount} <span class="text-sm font-normal">人</span></div>
+                            <div class="text-3xl font-bold text-[var(--success)]">${agreeSubs.length} <span class="text-sm font-normal">人</span></div>
+                            ${hasFollowUp ? `<div class="text-xs text-[var(--success)] font-bold mt-1">點擊查看後續統計 🔍</div>` : ''}
                         </div>
-                        <div class="bg-white rounded-2xl p-3 border border-red-100">
+                        <div ${hasFollowUp ? 'data-followup-disagree' : ''}
+                            class="bg-white rounded-2xl p-3 border border-red-100 ${
+                                hasFollowUp ? 'cursor-pointer hover:border-[var(--danger)] hover:shadow-md transition' : ''
+                            }">
                             <div class="text-sm text-gray-500">不同意</div>
-                            <div class="text-3xl font-bold text-[var(--danger)]">${disagreeCount} <span class="text-sm font-normal">人</span></div>
+                            <div class="text-3xl font-bold text-[var(--danger)]">${disagreeSubs.length} <span class="text-sm font-normal">人</span></div>
+                            ${hasFollowUp ? `<div class="text-xs text-[var(--danger)] font-bold mt-1">點擊查看明細 🔍</div>` : ''}
                         </div>
                     </div>
                     <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
@@ -1679,6 +1755,12 @@
                         ? `<p class="text-sm text-[var(--danger)]">不同意名單：${escapeHtml(disagreeNames.join('、'))}</p>`
                         : `<p class="text-sm text-gray-400">目前無人勾選不同意</p>`}
                 `;
+                if (hasFollowUp) {
+                    const agreeBox = card.querySelector('[data-followup-agree]');
+                    const disagreeBox = card.querySelector('[data-followup-disagree]');
+                    if (agreeBox) agreeBox.onclick = () => openFollowUpStatsModal(item, '同意', agreeSubs);
+                    if (disagreeBox) disagreeBox.onclick = () => openFollowUpStatsModal(item, '不同意', disagreeSubs);
+                }
                 statsContainer.appendChild(card);
             });
 
@@ -2159,6 +2241,94 @@
         const closeDetailModal = () => { $('detailModal').style.display = 'none'; currentDetailRecord = null; };
         $('closeDetailBtn').onclick = closeDetailModal;
         $('closeDetailX').onclick = closeDetailModal;
+
+        function openFollowUpStatsModal(item, firstChoiceLabel, filteredSubs) {
+            $('followUpStatsTitle').textContent = item.title;
+            $('followUpStatsSub').textContent = `篩選條件：選擇「${firstChoiceLabel}」（共 ${filteredSubs.length} 人）`;
+            const body = $('followUpStatsBody');
+            body.innerHTML = '';
+
+            const followUpQs = (item.questions || []).slice(1);
+            if (followUpQs.length === 0) {
+                body.innerHTML = '<p class="text-gray-500">此項目沒有後續延伸題目。</p>';
+                $('followUpStatsModal').style.display = 'flex';
+                return;
+            }
+
+            if (filteredSubs.length === 0) {
+                body.innerHTML = `<p class="text-gray-400 text-center py-6">目前尚無學生在此題選擇「${escapeHtml(firstChoiceLabel)}」。</p>`;
+                $('followUpStatsModal').style.display = 'flex';
+                return;
+            }
+
+            followUpQs.forEach((q, idx) => {
+                const block = document.createElement('div');
+                block.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 space-y-3';
+
+                if (q.type === 'choice' || q.type === 'agree_disagree') {
+                    const opts = q.type === 'agree_disagree'
+                        ? ['同意', '不同意']
+                        : String(q.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+                    const buckets = new Map(opts.map(o => [o, []]));
+                    filteredSubs.forEach(sub => {
+                        const ans = sub.answers?.[item.id];
+                        const found = (ans?.subAnswers || []).find(sa => sa.label === q.label);
+                        const val = found?.answer || '';
+                        if (val) {
+                            if (!buckets.has(val)) buckets.set(val, []);
+                            buckets.get(val).push(`${String(sub.seatNo).padStart(2, '0')} ${sub.studentName}`);
+                        }
+                    });
+
+                    const rowsHtml = Array.from(buckets.entries()).map(([opt, names]) => {
+                        const pct = filteredSubs.length > 0 ? Math.round((names.length / filteredSubs.length) * 100) : 0;
+                        return `
+                            <div class="bg-white rounded-xl p-3 border border-gray-200 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-gray-800">${escapeHtml(opt)}</span>
+                                    <span class="font-bold text-[var(--accent)]">${names.length} 人 <span class="text-xs text-gray-400 font-normal">(${pct}%)</span></span>
+                                </div>
+                                <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-[var(--accent)] h-full" style="width:${pct}%"></div>
+                                </div>
+                                ${names.length > 0
+                                    ? `<p class="text-xs text-gray-600 leading-relaxed">名單：${escapeHtml(names.join('、'))}</p>`
+                                    : `<p class="text-xs text-gray-400">尚無人選擇此項</p>`}
+                            </div>
+                        `;
+                    }).join('');
+
+                    block.innerHTML = `
+                        <div class="font-bold text-gray-800 text-base">第 ${idx + 2} 題：${escapeHtml(q.label)}</div>
+                        <div class="space-y-2">${rowsHtml}</div>
+                    `;
+                } else {
+                    const textEntries = [];
+                    filteredSubs.forEach(sub => {
+                        const ans = sub.answers?.[item.id];
+                        const found = (ans?.subAnswers || []).find(sa => sa.label === q.label);
+                        if (found?.answer) {
+                            textEntries.push(`${String(sub.seatNo).padStart(2, '0')} ${sub.studentName}：${found.answer}`);
+                        }
+                    });
+                    block.innerHTML = `
+                        <div class="font-bold text-gray-800 text-base">第 ${idx + 2} 題：${escapeHtml(q.label)}</div>
+                        ${textEntries.length > 0
+                            ? `<div class="bg-white rounded-xl p-3 border border-gray-200 space-y-1 text-sm text-gray-700">
+                                ${textEntries.map(t => `<div>・${escapeHtml(t)}</div>`).join('')}
+                               </div>`
+                            : `<p class="text-xs text-gray-400">尚無學生填寫此題</p>`}
+                    `;
+                }
+                body.appendChild(block);
+            });
+
+            $('followUpStatsModal').style.display = 'flex';
+        }
+
+        const closeFollowUpStatsModal = () => { $('followUpStatsModal').style.display = 'none'; };
+        $('closeFollowUpStatsBtn').onclick = closeFollowUpStatsModal;
+        $('closeFollowUpStatsX').onclick = closeFollowUpStatsModal;
 
         $('deleteSingleBtn').onclick = async () => {
             if (!currentDetailRecord) return;
