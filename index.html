@@ -387,7 +387,7 @@
                     <div id="consentItemsContainer" class="space-y-6"></div>
 
                     <!-- 家長電子簽名與確認 -->
-                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
+                    <div id="signatureSection" class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
                                 <span>✍️</span> 家長簽名確認 <span class="text-[var(--danger)] text-lg">*</span>
@@ -474,29 +474,19 @@
                         </div>
                     </div>
 
-                    <!-- 固定同意書範本（勾選發送） -->
+                    <!-- 同意書範本與自訂項目（統一勾選發送＋點擊編輯彈窗） -->
                     <div class="space-y-4">
-                        <div class="pb-3 border-b border-gray-200">
-                            <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📋 固定同意書範本</h2>
-                            <p class="text-sm text-gray-500 mt-1">勾選本次需要發給家長簽署的固定範本項目，儲存後即時同步至家長表單</p>
-                        </div>
-                        <div id="fixedTemplatesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                    </div>
-
-                    <!-- 自訂同意書項目 -->
-                    <div class="space-y-4 pt-2">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-200">
                             <div>
-                                <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📝 自訂同意書項目</h2>
-                                <p class="text-sm text-gray-500 mt-1">除了上方固定範本外，老師也可另外新增或編輯自訂項目</p>
+                                <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📋 同意書項目庫（勾選發送）</h2>
+                                <p class="text-sm text-gray-500 mt-1">勾選要發給家長填寫的項目；點擊「編輯」可修改名稱、說明分段與題目，自訂新增後也會加入此勾選清單</p>
                             </div>
                             <button type="button" id="addConsentItemBtn"
                                 class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition shrink-0">
-                                ＋ 新增自訂項目
+                                ＋ 新增同意書項目
                             </button>
                         </div>
-
-                        <div id="manageItemsList" class="space-y-4"></div>
+                        <div id="fixedTemplatesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                     </div>
 
                     <div class="text-center pt-4">
@@ -600,6 +590,45 @@
         </div>
     </div>
 
+    <!-- ====== 編輯／新增同意書項目 Modal ====== -->
+    <div id="templateEditModal" class="modal-overlay">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-gray-200 flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 id="tplEditModalTitle" class="text-xl font-bold text-[var(--accent)]">編輯同意書項目</h3>
+                <button type="button" id="closeTplEditX" class="text-gray-400 hover:text-gray-700 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 space-y-5 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1.5">1. 同意書名稱 <span class="text-[var(--danger)]">*</span></label>
+                    <input type="text" id="tplEditTitleInput" placeholder="例：一、戶外教育／校外教學活動同意書"
+                        class="w-full p-3 rounded-xl border-2 border-gray-200 focus:border-[var(--accent)] outline-none font-bold text-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1.5">2. 同意書的內容說明 <span class="text-xs font-normal text-gray-400">（換行分段將同步顯示於家長頁面）</span> <span class="text-[var(--danger)]">*</span></label>
+                    <textarea id="tplEditDescInput" rows="4" placeholder="請輸入同意書內容說明，可使用 Enter 分段..."
+                        class="w-full p-3 rounded-xl border-2 border-gray-200 focus:border-[var(--accent)] outline-none text-base leading-relaxed"></textarea>
+                </div>
+                <div class="pt-2 border-t border-gray-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-bold text-gray-700">3. 同意書題目設定</div>
+                            <p class="text-xs text-gray-400">僅顯示說明時不需新增題目；新增題目後可選「同意／不同意」、「單選」或「簡答」並設定必答</p>
+                        </div>
+                        <button type="button" id="addTplQuestionBtn"
+                            class="px-4 py-2 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 text-sm font-bold hover:bg-[var(--accent)] hover:text-white transition shrink-0">
+                            ＋ 新增題目
+                        </button>
+                    </div>
+                    <div id="tplEditQuestionsList" class="space-y-3"></div>
+                </div>
+            </div>
+            <div class="p-4 bg-gray-100 border-t border-gray-200 flex gap-3">
+                <button type="button" id="cancelTplEditBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold hover:bg-gray-50 transition">取消</button>
+                <button type="button" id="saveTplEditBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition">確定套用</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ====== 封存同意書命名 Modal ====== -->
     <div id="archiveNameModal" class="modal-overlay">
         <div class="modal-content text-left">
@@ -696,37 +725,51 @@
         const ORDER_DIR = "asc";                       // asc=舊到新（利於同座號姓名去重保留最新）
         const SETTINGS_PATH = ["config", "consentMain"]; // 單一設定文件（標題、班級、同意書項目）
 
-        // 固定同意書範本（老師可於設定區勾選要發給家長的項目）
+        const DEFAULT_MAIN_QUESTION = () => ({
+            id: 'q_main',
+            label: '是否同意？',
+            type: 'agree_disagree',
+            required: true,
+            skipRestOnDisagree: true
+        });
+
+        // 固定同意書範本（老師可於設定區勾選要發給家長的項目，並可點擊編輯彈窗修改）
         const FIXED_TEMPLATES = [
             {
                 id: "field_trip",
                 title: "戶外教育／校外教學活動同意書",
-                description: "為拓展學生學習視野，本學期擬舉辦班級戶外教育活動，活動期間由導師及隨行人員全程照護，並依法投保團體平安保險。請問您是否同意貴子弟參加？"
+                description: "為拓展學生學習視野，本學期擬舉辦班級戶外教育活動，活動期間由導師及隨行人員全程照護，並依法投保團體平安保險。\n請問您是否同意貴子弟參加？",
+                questions: [DEFAULT_MAIN_QUESTION()]
             },
             {
                 id: "portrait_rights",
                 title: "學生肖像權使用授權同意書",
-                description: "同意校方及導師於課堂學習、校內活動及成果發表期間拍攝學生照片或影片，並僅限於班級聯絡、校內展示及非營利教育紀錄使用。"
+                description: "同意校方及導師於課堂學習、校內活動及成果發表期間拍攝學生照片或影片，並僅限於班級聯絡、校內展示及非營利教育紀錄使用。",
+                questions: [DEFAULT_MAIN_QUESTION()]
             },
             {
                 id: "emergency_medical",
                 title: "緊急傷病聯繫與就醫授權同意書",
-                description: "若學生於在校期間發生突發疾病或意外受傷，除立即通知家長外，同意由學校護理人員及師長依緊急應變程序先行護送就醫。"
+                description: "若學生於在校期間發生突發疾病或意外受傷，除立即通知家長外，同意由學校護理人員及師長依緊急應變程序先行護送就醫。",
+                questions: [DEFAULT_MAIN_QUESTION()]
             },
             {
                 id: "digital_contact",
                 title: "班級數位聯繫平台與親師溝通同意書",
-                description: "同意導師透過班級電子聯絡管道（如班網、官方群組或通知單系統）發送班級事務公告與重要提醒。"
+                description: "同意導師透過班級電子聯絡管道（如班網、官方群組或通知單系統）發送班級事務公告與重要提醒。",
+                questions: [DEFAULT_MAIN_QUESTION()]
             },
             {
                 id: "class_trip",
                 title: "班遊活動參與及安全規範同意書",
-                description: "本班擬舉辦班級旅遊活動，活動期間將由導師與協助家長全程陪同照顧，請確認貴子弟身體狀況適合參加並同意遵守團體安全規範。"
+                description: "本班擬舉辦班級旅遊活動，活動期間將由導師與協助家長全程陪同照顧，請確認貴子弟身體狀況適合參加並同意遵守團體安全規範。",
+                questions: [DEFAULT_MAIN_QUESTION()]
             },
             {
                 id: "health_check",
                 title: "健康檢查／預防接種配合同意書",
-                description: "配合學校辦理學生定期健康檢查、視力口腔保健或季節性預防接種服務，同意依校方通知時程讓貴子弟參與相關檢查。"
+                description: "配合學校辦理學生定期健康檢查、視力口腔保健或季節性預防接種服務，同意依校方通知時程讓貴子弟參與相關檢查。",
+                questions: [DEFAULT_MAIN_QUESTION()]
             }
         ];
 
@@ -1326,6 +1369,30 @@
             return [...ordered, ...remaining];
         }
 
+        function normalizeConsentItem(item) {
+            if (!item) return null;
+            if (Array.isArray(item.questions)) {
+                return {
+                    ...item,
+                    questions: item.questions.map(q => ({ ...q }))
+                };
+            }
+            // 相容舊版項目結構
+            const legacyQs = [DEFAULT_MAIN_QUESTION()];
+            if (Array.isArray(item.subQuestions)) {
+                item.subQuestions.forEach(sq => {
+                    legacyQs.push({
+                        id: sq.id,
+                        label: sq.label,
+                        type: sq.type || 'choice',
+                        options: sq.options || '',
+                        required: sq.type === 'choice'
+                    });
+                });
+            }
+            return { ...item, questions: legacyQs };
+        }
+
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
@@ -1338,68 +1405,91 @@
             // 1. 重繪家長填寫區的同意書項目（保留使用者目前已勾選的暫存狀態）
             const container = $('consentItemsContainer');
             container.innerHTML = '';
-            cfg.items.forEach((item, idx) => {
+            cfg.items.forEach((rawItem) => {
+                const item = normalizeConsentItem(rawItem);
                 if (!formChoices[item.id]) {
-                    formChoices[item.id] = { choice: '', note: '', subAnswers: {} };
+                    formChoices[item.id] = { choice: '', note: '', qAnswers: {} };
                 }
-                if (!formChoices[item.id].subAnswers) {
-                    formChoices[item.id].subAnswers = {};
+                if (!formChoices[item.id].qAnswers) {
+                    formChoices[item.id].qAnswers = {};
                 }
                 const current = formChoices[item.id];
-                const subQuestions = Array.isArray(item.subQuestions) ? item.subQuestions : [];
-                const subQHtml = subQuestions.length > 0 ? `
-                    <div class="pt-3 border-t border-dashed border-gray-200 space-y-3">
-                        <p class="text-sm font-bold text-[var(--accent)]">📌 補充回答問題（請依序填答）：</p>
-                        ${subQuestions.map((sq, sqIdx) => {
-                            const sqVal = current.subAnswers[sq.id] || '';
-                            if (sq.type === 'choice') {
-                                const opts = String(sq.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
-                                return `
-                                    <div class="bg-[var(--surface-soft)] rounded-2xl p-3.5 space-y-2">
-                                        <div class="font-bold text-gray-700 text-base">${sqIdx + 1}. ${escapeHtml(sq.label)}</div>
-                                        <div class="flex flex-wrap gap-2">
-                                            ${opts.map(opt => `
-                                                <button type="button" data-sq-item="${escapeHtml(item.id)}" data-sq-id="${escapeHtml(sq.id)}" data-sq-opt="${escapeHtml(opt)}"
-                                                    class="px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
-                                                        sqVal === opt
-                                                            ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                                                            : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
-                                                    }">${escapeHtml(opt)}</button>
-                                            `).join('')}
-                                        </div>
-                                    </div>
-                                `;
-                            }
-                            return `
-                                <div class="bg-[var(--surface-soft)] rounded-2xl p-3.5 space-y-2">
-                                    <div class="font-bold text-gray-700 text-base">${sqIdx + 1}. ${escapeHtml(sq.label)}</div>
-                                    <input type="text" data-sq-text-item="${escapeHtml(item.id)}" data-sq-text-id="${escapeHtml(sq.id)}"
-                                        value="${escapeHtml(sqVal)}" placeholder="請填寫回答"
-                                        class="w-full px-3.5 py-2 rounded-xl border border-gray-300 bg-white focus:border-[var(--accent)] outline-none text-base">
+                const questions = item.questions || [];
+
+                let skipTriggered = false;
+                const qHtmlParts = [];
+                questions.forEach((q, qIdx) => {
+                    if (skipTriggered) return;
+                    const qVal = current.qAnswers[q.id] || '';
+                    const reqBadge = q.required
+                        ? `<span class="text-xs px-2 py-0.5 rounded-full bg-red-50 text-[var(--danger)] font-bold ml-1.5">必答</span>`
+                        : `<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-normal ml-1.5">選答</span>`;
+
+                    if (q.type === 'agree_disagree') {
+                        qHtmlParts.push(`
+                            <div class="space-y-2.5 pt-2">
+                                <div class="font-bold text-gray-800 text-base md:text-lg">${escapeHtml(q.label)}${reqBadge}</div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button type="button" data-q-agree="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-val="agree"
+                                        class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${qVal === 'agree' ? 'active-agree' : ''}">
+                                        <span>✔</span> 同意
+                                    </button>
+                                    <button type="button" data-q-agree="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-val="disagree"
+                                        class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${qVal === 'disagree' ? 'active-disagree' : ''}">
+                                        <span>✖</span> 不同意
+                                    </button>
                                 </div>
-                            `;
-                        }).join('')}
-                    </div>
-                ` : '';
+                            </div>
+                        `);
+                        if (q.skipRestOnDisagree !== false && qVal === 'disagree') {
+                            skipTriggered = true;
+                            qHtmlParts.push(`
+                                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                    <span class="text-sm font-bold text-amber-800">已選擇「不同意」，無須回答後續問題，可直接前往簽名區送出。</span>
+                                    <button type="button" data-jump-sig
+                                        class="px-4 py-1.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold hover:bg-[var(--accent-dark)] transition shrink-0">
+                                        前往簽名區 ↓
+                                    </button>
+                                </div>
+                            `);
+                        }
+                    } else if (q.type === 'choice') {
+                        const opts = String(q.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+                        qHtmlParts.push(`
+                            <div class="bg-[var(--surface-soft)] rounded-2xl p-4 space-y-2.5">
+                                <div class="font-bold text-gray-800 text-base">${escapeHtml(q.label)}${reqBadge}</div>
+                                <div class="flex flex-wrap gap-2">
+                                    ${opts.map(opt => `
+                                        <button type="button" data-q-choice="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-opt="${escapeHtml(opt)}"
+                                            class="px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
+                                                qVal === opt
+                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                                            }">${escapeHtml(opt)}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `);
+                    } else {
+                        qHtmlParts.push(`
+                            <div class="bg-[var(--surface-soft)] rounded-2xl p-4 space-y-2">
+                                <div class="font-bold text-gray-800 text-base">${escapeHtml(q.label)}${reqBadge}</div>
+                                <input type="text" data-q-text="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}"
+                                    value="${escapeHtml(qVal)}" placeholder="請填寫回答"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:border-[var(--accent)] outline-none text-base">
+                            </div>
+                        `);
+                    }
+                });
 
                 const card = document.createElement('div');
                 card.className = 'bg-white border-2 border-gray-100 rounded-3xl p-6 md:p-7 shadow-sm space-y-4';
                 card.innerHTML = `
                     <div class="space-y-2">
                         <h3 class="text-xl md:text-2xl font-bold text-gray-800">${escapeHtml(item.title)}</h3>
-                        <p class="text-base md:text-lg text-gray-600 leading-relaxed">${escapeHtml(item.description)}</p>
+                        <div class="text-base md:text-lg text-gray-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.description)}</div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3 pt-1">
-                        <button type="button" data-item="${escapeHtml(item.id)}" data-val="agree"
-                            class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${current.choice === 'agree' ? 'active-agree' : ''}">
-                            <span>✔</span> 同意
-                        </button>
-                        <button type="button" data-item="${escapeHtml(item.id)}" data-val="disagree"
-                            class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${current.choice === 'disagree' ? 'active-disagree' : ''}">
-                            <span>✖</span> 不同意
-                        </button>
-                    </div>
-                    ${subQHtml}
+                    ${qHtmlParts.length > 0 ? `<div class="space-y-3 pt-1">${qHtmlParts.join('')}</div>` : ''}
                     <div>
                         <input type="text" data-note-item="${escapeHtml(item.id)}" value="${escapeHtml(current.note)}"
                             placeholder="補充說明或備註（選填）"
@@ -1409,32 +1499,28 @@
                 container.appendChild(card);
             });
 
-            container.querySelectorAll('button[data-item]').forEach(btn => {
+            container.querySelectorAll('button[data-q-agree]').forEach(btn => {
                 btn.onclick = () => {
-                    const itemId = btn.dataset.item;
+                    const itemId = btn.dataset.qAgree;
+                    const qId = btn.dataset.qId;
                     const val = btn.dataset.val;
-                    formChoices[itemId] = { ...(formChoices[itemId] || { subAnswers: {} }), choice: val };
-                    const siblingBtns = container.querySelectorAll(`button[data-item="${CSS.escape(itemId)}"]`);
-                    siblingBtns.forEach(b => {
-                        b.classList.remove('active-agree', 'active-disagree');
-                        if (b.dataset.val === val) {
-                            b.classList.add(val === 'agree' ? 'active-agree' : 'active-disagree');
-                        }
-                    });
+                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', qAnswers: {} };
+                    formChoices[itemId].qAnswers[qId] = val;
+                    formChoices[itemId].choice = val;
+                    renderPublic(records, settings, { error: false });
                 };
             });
 
-            container.querySelectorAll('button[data-sq-item]').forEach(btn => {
+            container.querySelectorAll('button[data-q-choice]').forEach(btn => {
                 btn.onclick = () => {
-                    const itemId = btn.dataset.sqItem;
-                    const sqId = btn.dataset.sqId;
-                    const opt = btn.dataset.sqOpt;
-                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', subAnswers: {} };
-                    if (!formChoices[itemId].subAnswers) formChoices[itemId].subAnswers = {};
-                    formChoices[itemId].subAnswers[sqId] = opt;
-                    const siblings = container.querySelectorAll(`button[data-sq-item="${CSS.escape(itemId)}"][data-sq-id="${CSS.escape(sqId)}"]`);
+                    const itemId = btn.dataset.qChoice;
+                    const qId = btn.dataset.qId;
+                    const opt = btn.dataset.opt;
+                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', qAnswers: {} };
+                    formChoices[itemId].qAnswers[qId] = opt;
+                    const siblings = container.querySelectorAll(`button[data-q-choice="${CSS.escape(itemId)}"][data-q-id="${CSS.escape(qId)}"]`);
                     siblings.forEach(b => {
-                        const active = b.dataset.sqOpt === opt;
+                        const active = b.dataset.opt === opt;
                         b.className = `px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
                             active
                                 ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
@@ -1444,13 +1530,18 @@
                 };
             });
 
-            container.querySelectorAll('input[data-sq-text-item]').forEach(inp => {
+            container.querySelectorAll('input[data-q-text]').forEach(inp => {
                 inp.oninput = () => {
-                    const itemId = inp.dataset.sqTextItem;
-                    const sqId = inp.dataset.sqTextId;
-                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', subAnswers: {} };
-                    if (!formChoices[itemId].subAnswers) formChoices[itemId].subAnswers = {};
-                    formChoices[itemId].subAnswers[sqId] = inp.value;
+                    const itemId = inp.dataset.qText;
+                    const qId = inp.dataset.qId;
+                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', qAnswers: {} };
+                    formChoices[itemId].qAnswers[qId] = inp.value;
+                };
+            });
+
+            container.querySelectorAll('button[data-jump-sig]').forEach(btn => {
+                btn.onclick = () => {
+                    $('signatureSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 };
             });
 
@@ -1532,6 +1623,9 @@
 
         let selectedTemplateIds = new Set();
         let templateDraftMap = {};
+        let customTemplatesList = [];
+        let editingTemplateId = null;
+        let modalQuestionsDraft = [];
 
         function initManageDraft() {
             const cfg = getActiveSettings();
@@ -1540,27 +1634,23 @@
             templateDraftMap = {};
             FIXED_TEMPLATES.forEach(t => {
                 const savedOverride = settings?.templateEdits?.[t.id];
-                templateDraftMap[t.id] = JSON.parse(JSON.stringify(savedOverride || t));
-                if (!Array.isArray(templateDraftMap[t.id].subQuestions)) {
-                    templateDraftMap[t.id].subQuestions = [];
-                }
+                templateDraftMap[t.id] = normalizeConsentItem(JSON.parse(JSON.stringify(savedOverride || t)));
             });
-            const customItems = [];
-            (cfg.items || []).forEach(item => {
+            const customMap = new Map();
+            (settings?.customTemplates || []).forEach(ct => {
+                customMap.set(ct.id, normalizeConsentItem(JSON.parse(JSON.stringify(ct))));
+            });
+            (cfg.items || []).forEach(rawItem => {
+                const item = normalizeConsentItem(rawItem);
                 if (fixedIds.has(item.id)) {
                     selectedTemplateIds.add(item.id);
-                    templateDraftMap[item.id] = {
-                        ...JSON.parse(JSON.stringify(item)),
-                        subQuestions: Array.isArray(item.subQuestions) ? JSON.parse(JSON.stringify(item.subQuestions)) : []
-                    };
+                    templateDraftMap[item.id] = JSON.parse(JSON.stringify(item));
                 } else {
-                    customItems.push({
-                        ...JSON.parse(JSON.stringify(item)),
-                        subQuestions: Array.isArray(item.subQuestions) ? JSON.parse(JSON.stringify(item.subQuestions)) : []
-                    });
+                    selectedTemplateIds.add(item.id);
+                    customMap.set(item.id, JSON.parse(JSON.stringify(item)));
                 }
             });
-            editableItemsDraft = customItems;
+            customTemplatesList = Array.from(customMap.values());
         }
 
         function loadEditor(currentSettings) {
@@ -1568,114 +1658,197 @@
             editorReady = true;
         }
 
-        function renderSubQuestionsEditor(subQuestions, prefixAttr, itemKey) {
-            const listHtml = (subQuestions || []).map((sq, sqIdx) => `
-                <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-[var(--accent)]">子題目 ${sqIdx + 1}</span>
-                        <div class="flex items-center gap-2">
-                            <select data-sq-type-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
-                                class="text-xs px-2 py-1 rounded-lg border border-gray-300 bg-white">
-                                <option value="choice" ${sq.type === 'choice' ? 'selected' : ''}>單選題</option>
-                                <option value="text" ${sq.type === 'text' ? 'selected' : ''}>簡答題</option>
+        function openTemplateEditModal(tplItem) {
+            const isNew = !tplItem;
+            editingTemplateId = isNew ? null : tplItem.id;
+            $('tplEditModalTitle').textContent = isNew ? '＋ 新增同意書項目' : '✏️ 編輯同意書項目';
+            $('tplEditTitleInput').value = isNew ? '' : (tplItem.title || '');
+            $('tplEditDescInput').value = isNew ? '' : (tplItem.description || '');
+            modalQuestionsDraft = isNew ? [] : JSON.parse(JSON.stringify(tplItem.questions || []));
+            renderModalQuestions();
+            $('templateEditModal').style.display = 'flex';
+            setTimeout(() => $('tplEditTitleInput').focus(), 50);
+        }
+
+        function renderModalQuestions() {
+            const container = $('tplEditQuestionsList');
+            container.innerHTML = '';
+            if (modalQuestionsDraft.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-400 py-2 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">目前尚未新增題目（僅顯示同意書名稱與內容說明）。可點擊右上方「＋ 新增題目」。</p>';
+                return;
+            }
+            modalQuestionsDraft.forEach((q, idx) => {
+                const row = document.createElement('div');
+                row.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 space-y-2.5';
+                row.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-[var(--accent)]">題目 ${idx + 1}</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select data-mq-type="${idx}" class="text-sm px-2.5 py-1 rounded-lg border border-gray-300 bg-white font-bold">
+                                <option value="agree_disagree" ${q.type === 'agree_disagree' ? 'selected' : ''}>同意／不同意</option>
+                                <option value="choice" ${q.type === 'choice' ? 'selected' : ''}>單選題</option>
+                                <option value="text" ${q.type === 'text' ? 'selected' : ''}>簡答題</option>
                             </select>
-                            <button type="button" data-sq-del-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
-                                class="text-xs px-2.5 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 font-bold">刪除</button>
+                            <label class="inline-flex items-center gap-1.5 text-sm font-bold text-gray-700 cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-gray-200">
+                                <input type="checkbox" data-mq-req="${idx}" ${q.required ? 'checked' : ''} class="w-4 h-4 accent-[var(--accent)]">
+                                必答
+                            </label>
+                            <button type="button" data-mq-del="${idx}"
+                                class="text-xs px-3 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 font-bold hover:bg-red-100">刪除</button>
                         </div>
                     </div>
-                    <input type="text" data-sq-label-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
-                        value="${escapeHtml(sq.label)}" placeholder="請輸入子題目（例：請問學生飲食習慣？）"
-                        class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--accent)]">
-                    ${sq.type === 'choice' ? `
-                        <input type="text" data-sq-opts-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
-                            value="${escapeHtml(sq.options || '')}" placeholder="選項請用逗號分隔（例：葷食, 素食, 不用餐）"
-                            class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--accent)]">
+                    <input type="text" data-mq-label="${idx}" value="${escapeHtml(q.label)}"
+                        placeholder="${q.type === 'agree_disagree' ? '例：是否同意參加本次活動？' : '請輸入題目內容'}"
+                        class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm outline-none focus:border-[var(--accent)]">
+                    ${q.type === 'choice' ? `
+                        <input type="text" data-mq-opts="${idx}" value="${escapeHtml(q.options || '')}"
+                            placeholder="選項請用逗號分隔（例：葷食, 素食, 不用餐）"
+                            class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm outline-none focus:border-[var(--accent)]">
                     ` : ''}
-                </div>
-            `).join('');
-
-            return `
-                <div class="pt-2 border-t border-dashed border-gray-300 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-gray-500">連續子題目（選填，可新增多個連續問題）</span>
-                        <button type="button" data-sq-add-${prefixAttr}="${escapeHtml(itemKey)}"
-                            class="text-xs px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 font-bold hover:bg-[var(--accent)] hover:text-white transition">
-                            ＋ 新增子題目
-                        </button>
-                    </div>
-                    ${listHtml}
-                </div>
-            `;
-        }
-
-        function bindSubQuestionsEvents(container, prefixAttr, getTargetItem) {
-            container.querySelectorAll(`[data-sq-add-${prefixAttr}]`).forEach(btn => {
-                btn.onclick = () => {
-                    const target = getTargetItem(btn.getAttribute(`data-sq-add-${prefixAttr}`));
-                    if (!target.subQuestions) target.subQuestions = [];
-                    target.subQuestions.push({
-                        id: 'sq_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                        label: '',
-                        type: 'choice',
-                        options: '是, 否'
-                    });
-                    renderManageItems();
-                };
+                    ${q.type === 'agree_disagree' ? `
+                        <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer pt-0.5">
+                            <input type="checkbox" data-mq-skip="${idx}" ${q.skipRestOnDisagree !== false ? 'checked' : ''} class="w-4 h-4 accent-[var(--accent)]">
+                            <span>若此題回答「不同意」，自動略過後續題目並跳到簽名區</span>
+                        </label>
+                    ` : ''}
+                `;
+                container.appendChild(row);
             });
-            container.querySelectorAll(`[data-sq-del-${prefixAttr}]`).forEach(btn => {
-                btn.onclick = () => {
-                    const target = getTargetItem(btn.getAttribute(`data-sq-del-${prefixAttr}`));
-                    target.subQuestions.splice(Number(btn.dataset.sqIdx), 1);
-                    renderManageItems();
-                };
-            });
-            container.querySelectorAll(`[data-sq-type-${prefixAttr}]`).forEach(sel => {
+
+            container.querySelectorAll('[data-mq-type]').forEach(sel => {
                 sel.onchange = () => {
-                    const target = getTargetItem(sel.getAttribute(`data-sq-type-${prefixAttr}`));
-                    target.subQuestions[Number(sel.dataset.sqIdx)].type = sel.value;
-                    renderManageItems();
+                    const i = Number(sel.dataset.mqType);
+                    modalQuestionsDraft[i].type = sel.value;
+                    if (sel.value === 'choice' && !modalQuestionsDraft[i].options) modalQuestionsDraft[i].options = '選項一, 選項二';
+                    if (sel.value === 'agree_disagree' && modalQuestionsDraft[i].skipRestOnDisagree === undefined) modalQuestionsDraft[i].skipRestOnDisagree = true;
+                    renderModalQuestions();
                 };
             });
-            container.querySelectorAll(`[data-sq-label-${prefixAttr}]`).forEach(inp => {
-                inp.oninput = () => {
-                    const target = getTargetItem(inp.getAttribute(`data-sq-label-${prefixAttr}`));
-                    target.subQuestions[Number(inp.dataset.sqIdx)].label = inp.value;
-                };
+            container.querySelectorAll('[data-mq-req]').forEach(cb => {
+                cb.onchange = () => { modalQuestionsDraft[Number(cb.dataset.mqReq)].required = cb.checked; };
             });
-            container.querySelectorAll(`[data-sq-opts-${prefixAttr}]`).forEach(inp => {
-                inp.oninput = () => {
-                    const target = getTargetItem(inp.getAttribute(`data-sq-opts-${prefixAttr}`));
-                    target.subQuestions[Number(inp.dataset.sqIdx)].options = inp.value;
+            container.querySelectorAll('[data-mq-skip]').forEach(cb => {
+                cb.onchange = () => { modalQuestionsDraft[Number(cb.dataset.mqSkip)].skipRestOnDisagree = cb.checked; };
+            });
+            container.querySelectorAll('[data-mq-label]').forEach(inp => {
+                inp.oninput = () => { modalQuestionsDraft[Number(inp.dataset.mqLabel)].label = inp.value; };
+            });
+            container.querySelectorAll('[data-mq-opts]').forEach(inp => {
+                inp.oninput = () => { modalQuestionsDraft[Number(inp.dataset.mqOpts)].options = inp.value; };
+            });
+            container.querySelectorAll('[data-mq-del]').forEach(btn => {
+                btn.onclick = () => {
+                    modalQuestionsDraft.splice(Number(btn.dataset.mqDel), 1);
+                    renderModalQuestions();
                 };
             });
         }
 
-        /* ---------- 老師管理同意書項目 UI ---------- */
+        $('addTplQuestionBtn').onclick = () => {
+            modalQuestionsDraft.push({
+                id: 'q_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                label: modalQuestionsDraft.length === 0 ? '是否同意？' : '',
+                type: modalQuestionsDraft.length === 0 ? 'agree_disagree' : 'choice',
+                options: '是, 否',
+                required: true,
+                skipRestOnDisagree: true
+            });
+            renderModalQuestions();
+        };
+
+        const closeTplEditModal = () => { $('templateEditModal').style.display = 'none'; editingTemplateId = null; };
+        $('cancelTplEditBtn').onclick = closeTplEditModal;
+        $('closeTplEditX').onclick = closeTplEditModal;
+
+        $('saveTplEditBtn').onclick = async () => {
+            const title = $('tplEditTitleInput').value.trim();
+            const description = $('tplEditDescInput').value.trim();
+            if (!title || !description) {
+                window.showAlert('請填寫「同意書名稱」與「同意書的內容說明」！');
+                return;
+            }
+            for (const q of modalQuestionsDraft) {
+                if (!q.label.trim()) {
+                    window.showAlert('請填寫所有題目的題目內容，或刪除空白題目！');
+                    return;
+                }
+            }
+            const fixedIds = new Set(FIXED_TEMPLATES.map(t => t.id));
+            const updatedObj = {
+                id: editingTemplateId || ('custom_' + Date.now()),
+                title,
+                description,
+                questions: JSON.parse(JSON.stringify(modalQuestionsDraft))
+            };
+            if (editingTemplateId && fixedIds.has(editingTemplateId)) {
+                templateDraftMap[editingTemplateId] = updatedObj;
+            } else if (editingTemplateId) {
+                const idx = customTemplatesList.findIndex(c => c.id === editingTemplateId);
+                if (idx >= 0) customTemplatesList[idx] = updatedObj;
+                else customTemplatesList.push(updatedObj);
+            } else {
+                // 新增的自訂項目儲存後，變成與固定項目一樣的勾選模式並預設勾選
+                customTemplatesList.push(updatedObj);
+                selectedTemplateIds.add(updatedObj.id);
+            }
+            closeTplEditModal();
+            renderManageItems();
+            await persistManageSelection(true);
+        };
+
+        /* ---------- 老師管理同意書項目 UI（統一勾選模式） ---------- */
         function renderManageItems() {
-            // 1. 固定同意書範本勾選與編輯區
             const tplList = $('fixedTemplatesList');
             tplList.innerHTML = '';
-            FIXED_TEMPLATES.forEach(baseTpl => {
-                const tpl = templateDraftMap[baseTpl.id] || baseTpl;
-                const checked = selectedTemplateIds.has(baseTpl.id);
+            const fixedItems = FIXED_TEMPLATES.map(base => ({
+                ...(templateDraftMap[base.id] || base),
+                _isCustom: false
+            }));
+            const allCards = [
+                ...fixedItems,
+                ...customTemplatesList.map(ct => ({ ...ct, _isCustom: true }))
+            ];
+
+            allCards.forEach(tpl => {
+                const checked = selectedTemplateIds.has(tpl.id);
+                const qCount = (tpl.questions || []).length;
                 const card = document.createElement('div');
-                card.className = `p-4 rounded-2xl border-2 transition space-y-3 ${
+                card.className = `p-4 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${
                     checked
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] shadow-sm'
                         : 'bg-[var(--surface-soft)] border-gray-200'
                 }`;
                 card.innerHTML = `
-                    <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" data-tpl-id="${escapeHtml(baseTpl.id)}" ${checked ? 'checked' : ''}
-                            class="w-5 h-5 accent-[var(--accent)] shrink-0">
-                        <span class="font-bold text-[var(--accent)] text-base">${checked ? '已勾選發送' : '未勾選（點擊勾選發送）'}</span>
-                    </label>
-                    <input type="text" data-tpl-title="${escapeHtml(baseTpl.id)}" value="${escapeHtml(tpl.title)}"
-                        placeholder="同意書標題"
-                        class="w-full p-2.5 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-base">
-                    <textarea data-tpl-desc="${escapeHtml(baseTpl.id)}" rows="2" placeholder="同意書說明內容"
-                        class="w-full p-2.5 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-sm">${escapeHtml(tpl.description)}</textarea>
-                    ${renderSubQuestionsEditor(tpl.subQuestions, 'tpl', baseTpl.id)}
+                    <div class="flex items-start gap-3">
+                        <input type="checkbox" data-tpl-id="${escapeHtml(tpl.id)}" ${checked ? 'checked' : ''}
+                            class="mt-1 w-5 h-5 accent-[var(--accent)] shrink-0 cursor-pointer">
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-gray-800 text-base md:text-lg">${escapeHtml(tpl.title)}</span>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-500 font-bold">
+                                    ${tpl._isCustom ? '自訂' : '固定範本'} · ${qCount} 題
+                                </span>
+                            </div>
+                            <p class="text-xs md:text-sm text-gray-500 line-clamp-2 whitespace-pre-line">${escapeHtml(tpl.description)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-gray-200/70">
+                        <span class="text-xs font-bold ${checked ? 'text-[var(--accent)]' : 'text-gray-400'}">
+                            ${checked ? '✔ 已勾選發送' : '未勾選'}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            ${tpl._isCustom ? `
+                                <button type="button" data-del-custom="${escapeHtml(tpl.id)}"
+                                    class="text-xs px-3 py-1.5 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 font-bold hover:bg-red-100">
+                                    刪除
+                                </button>
+                            ` : ''}
+                            <button type="button" data-edit-tpl="${escapeHtml(tpl.id)}"
+                                class="text-xs px-3.5 py-1.5 rounded-full bg-white text-[var(--accent)] border border-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition">
+                                ✏️ 編輯
+                            </button>
+                        </div>
+                    </div>
                 `;
                 tplList.appendChild(card);
             });
@@ -1687,100 +1860,53 @@
                     renderManageItems();
                 };
             });
-            tplList.querySelectorAll('[data-tpl-title]').forEach(inp => {
-                inp.oninput = () => { templateDraftMap[inp.dataset.tplTitle].title = inp.value; };
-            });
-            tplList.querySelectorAll('[data-tpl-desc]').forEach(ta => {
-                ta.oninput = () => { templateDraftMap[ta.dataset.tplDesc].description = ta.value; };
-            });
-            bindSubQuestionsEvents(tplList, 'tpl', id => templateDraftMap[id]);
-
-            // 2. 自訂同意書項目區
-            const list = $('manageItemsList');
-            list.innerHTML = '';
-            if (editableItemsDraft.length === 0) {
-                list.innerHTML = '<p class="text-sm text-gray-400 py-2">目前無自訂項目，可點擊右上方「＋ 新增自訂項目」加入。</p>';
-            }
-            editableItemsDraft.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-5 space-y-3';
-                row.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-[var(--accent)]">自訂項目 ${idx + 1}</span>
-                        <button type="button" data-del-idx="${idx}"
-                            class="text-sm px-3 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 hover:bg-red-100 font-bold">
-                            刪除
-                        </button>
-                    </div>
-                    <input type="text" data-title-idx="${idx}" value="${escapeHtml(item.title)}" placeholder="同意書標題（例：校外教學同意書）"
-                        class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-lg">
-                    <textarea data-desc-idx="${idx}" rows="2" placeholder="同意書說明文字"
-                        class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-base">${escapeHtml(item.description)}</textarea>
-                    ${renderSubQuestionsEditor(item.subQuestions, 'custom', String(idx))}
-                `;
-                list.appendChild(row);
-            });
-
-            list.querySelectorAll('[data-title-idx]').forEach(inp => {
-                inp.oninput = () => { editableItemsDraft[inp.dataset.titleIdx].title = inp.value; };
-            });
-            list.querySelectorAll('[data-desc-idx]').forEach(ta => {
-                ta.oninput = () => { editableItemsDraft[ta.dataset.descIdx].description = ta.value; };
-            });
-            list.querySelectorAll('[data-del-idx]').forEach(btn => {
+            tplList.querySelectorAll('[data-edit-tpl]').forEach(btn => {
                 btn.onclick = () => {
-                    editableItemsDraft.splice(Number(btn.dataset.delIdx), 1);
+                    const id = btn.dataset.editTpl;
+                    const found = templateDraftMap[id] || customTemplatesList.find(c => c.id === id);
+                    if (found) openTemplateEditModal(found);
+                };
+            });
+            tplList.querySelectorAll('[data-del-custom]').forEach(btn => {
+                btn.onclick = async () => {
+                    const id = btn.dataset.delCustom;
+                    const ok = await askConfirm('確定要刪除此自訂同意書項目嗎？');
+                    if (!ok) return;
+                    customTemplatesList = customTemplatesList.filter(c => c.id !== id);
+                    selectedTemplateIds.delete(id);
                     renderManageItems();
                 };
             });
-            bindSubQuestionsEvents(list, 'custom', idx => editableItemsDraft[Number(idx)]);
         }
 
-        $('addConsentItemBtn').onclick = () => {
-            editableItemsDraft.push({
-                id: 'item_' + Date.now(),
-                title: `自訂同意書項目 ${editableItemsDraft.length + 1}`,
-                description: '請填寫此項同意書的詳細說明內容。',
-                subQuestions: []
-            });
-            renderManageItems();
-        };
+        $('addConsentItemBtn').onclick = () => openTemplateEditModal(null);
 
-        $('saveManageItemsBtn').onclick = async () => {
-            const validCustom = editableItemsDraft.every(it => it.title.trim() && it.description.trim());
-            if (!validCustom) {
-                window.showAlert('請確認每項自訂同意書的標題與說明皆已填寫！');
-                return;
-            }
-            const enabledFixed = FIXED_TEMPLATES
+        async function persistManageSelection(silentSuccess = false) {
+            const fixedEnabled = FIXED_TEMPLATES
                 .filter(tpl => selectedTemplateIds.has(tpl.id))
                 .map(tpl => JSON.parse(JSON.stringify(templateDraftMap[tpl.id] || tpl)));
-            const validFixed = enabledFixed.every(it => it.title.trim() && it.description.trim());
-            if (!validFixed) {
-                window.showAlert('請確認已勾選的固定範本標題與說明皆已填寫！');
-                return;
-            }
-            const mergedItems = [...enabledFixed, ...editableItemsDraft];
+            const customEnabled = customTemplatesList
+                .filter(ct => selectedTemplateIds.has(ct.id))
+                .map(ct => JSON.parse(JSON.stringify(ct)));
+            const mergedItems = [...fixedEnabled, ...customEnabled];
             if (mergedItems.length === 0) {
-                window.showAlert('請至少勾選一項固定範本或新增一項自訂同意書！');
+                if (!silentSuccess) window.showAlert('請至少勾選一項要發給家長的同意書！');
                 return;
-            }
-            // 驗證子題目標題
-            for (const it of mergedItems) {
-                for (const sq of (it.subQuestions || [])) {
-                    if (!sq.label.trim()) {
-                        window.showAlert(`請填寫「${it.title}」的子題目內容，或刪除空白子題目！`);
-                        return;
-                    }
-                }
             }
             try {
-                await saveSettings({ ...getActiveSettings(), items: mergedItems, templateEdits: templateDraftMap });
-                window.showAlert('同意書項目與設定已儲存並同步！');
+                await saveSettings({
+                    ...getActiveSettings(),
+                    items: mergedItems,
+                    templateEdits: templateDraftMap,
+                    customTemplates: customTemplatesList
+                });
+                if (!silentSuccess) window.showAlert('同意書項目與設定已儲存並同步！');
             } catch {
                 window.showAlert('儲存失敗，請檢查網路連線。');
             }
-        };
+        }
+
+        $('saveManageItemsBtn').onclick = () => persistManageSelection(false);
 
         /* ---------- 標題與班級設定 Modal ---------- */
         $('editClassBtn').onclick = () => {
@@ -1821,18 +1947,19 @@
             }
 
             const cfg = getActiveSettings();
-            for (const item of cfg.items) {
-                if (!formChoices[item.id]?.choice) {
-                    window.showAlert(`請勾選「${item.title}」的同意意願！`);
-                    return;
-                }
-                if (formChoices[item.id].choice === 'agree') {
-                    for (const sq of (item.subQuestions || [])) {
-                        const ansVal = (formChoices[item.id]?.subAnswers?.[sq.id] || '').trim();
-                        if (sq.type === 'choice' && !ansVal) {
-                            window.showAlert(`請選擇「${item.title}」的補充問題：${sq.label}`);
-                            return;
-                        }
+            for (const rawItem of cfg.items) {
+                const item = normalizeConsentItem(rawItem);
+                const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
+                let skipRest = false;
+                for (const q of (item.questions || [])) {
+                    if (skipRest) break;
+                    const qVal = String(cur.qAnswers?.[q.id] || '').trim();
+                    if (q.required && !qVal) {
+                        window.showAlert(`請填答「${item.title}」的必答題目：${q.label}`);
+                        return;
+                    }
+                    if (q.type === 'agree_disagree' && q.skipRestOnDisagree !== false && qVal === 'disagree') {
+                        skipRest = true;
                     }
                 }
             }
@@ -1851,16 +1978,33 @@
             );
 
             const answersSnapshot = {};
-            cfg.items.forEach((item, idx) => {
-                const subAnswers = (item.subQuestions || []).map(sq => ({
-                    label: sq.label,
-                    answer: (formChoices[item.id]?.subAnswers?.[sq.id] || '').trim()
-                })).filter(sa => sa.answer !== '');
+            cfg.items.forEach((rawItem, idx) => {
+                const item = normalizeConsentItem(rawItem);
+                const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
+                let mainChoice = '';
+                const subAnswers = [];
+                let skipRest = false;
+                (item.questions || []).forEach(q => {
+                    if (skipRest) return;
+                    const qVal = String(cur.qAnswers?.[q.id] || '').trim();
+                    if (q.type === 'agree_disagree') {
+                        if (!mainChoice) mainChoice = qVal;
+                        subAnswers.push({
+                            label: q.label,
+                            answer: qVal === 'agree' ? '同意' : (qVal === 'disagree' ? '不同意' : '')
+                        });
+                        if (q.skipRestOnDisagree !== false && qVal === 'disagree') {
+                            skipRest = true;
+                        }
+                    } else if (qVal) {
+                        subAnswers.push({ label: q.label, answer: qVal });
+                    }
+                });
                 answersSnapshot[item.id] = {
                     order: idx,
                     title: item.title,
-                    choice: formChoices[item.id].choice,
-                    note: (formChoices[item.id].note || '').trim(),
+                    choice: mainChoice,
+                    note: (cur.note || '').trim(),
                     ...(subAnswers.length > 0 ? { subAnswers } : {})
                 };
             });
@@ -1905,10 +2049,16 @@
             list.innerHTML = '';
             const entries = getOrderedAnswerEntries(sub, cfg);
             entries.forEach(ans => {
+                const hasChoice = ans.choice === 'agree' || ans.choice === 'disagree';
                 const isAgree = ans.choice === 'agree';
+                const badgeHtml = hasChoice
+                    ? `<span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 ${
+                        isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
+                    }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>`
+                    : `<span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 bg-gray-100 text-gray-600">已填答</span>`;
                 const subAnsHtml = Array.isArray(ans.subAnswers) && ans.subAnswers.length > 0
                     ? `<div class="mt-1.5 pt-1.5 border-t border-dashed border-gray-200 space-y-0.5 text-sm text-gray-600">
-                        ${ans.subAnswers.map((sa, i) => `<div>・${escapeHtml(sa.label)}：<span class="font-bold text-gray-800">${escapeHtml(sa.answer)}</span></div>`).join('')}
+                        ${ans.subAnswers.map(sa => `<div>・${escapeHtml(sa.label)}：<span class="font-bold text-gray-800">${escapeHtml(sa.answer)}</span></div>`).join('')}
                        </div>`
                     : '';
                 const row = document.createElement('div');
@@ -1916,9 +2066,7 @@
                 row.innerHTML = `
                     <div class="flex justify-between items-center gap-3">
                         <span class="receipt-row-title font-bold text-gray-800 leading-snug">${escapeHtml(ans.title)}</span>
-                        <span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 ${
-                            isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
-                        }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>
+                        ${badgeHtml}
                     </div>
                     ${subAnsHtml}
                     ${ans.note ? `<p class="text-sm text-gray-500">備註：${escapeHtml(ans.note)}</p>` : ''}
@@ -2111,18 +2259,19 @@
                 });
 
                 // 右側同意／不同意膠囊（文字精準置中於膠囊正中央）
+                const hasChoice = ans.choice === 'agree' || ans.choice === 'disagree';
                 const isAgree = ans.choice === 'agree';
                 const pillX = PAD + INNER_W - 18 - pillW;
                 const pillY = contentTop + (mainH - pillH) / 2;
                 drawRoundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-                ctx.fillStyle = isAgree ? '#d1fae5' : '#fee2e2';
+                ctx.fillStyle = hasChoice ? (isAgree ? '#d1fae5' : '#fee2e2') : '#e5e7eb';
                 ctx.fill();
 
-                ctx.fillStyle = isAgree ? successColor : dangerColor;
+                ctx.fillStyle = hasChoice ? (isAgree ? successColor : dangerColor) : '#4b5563';
                 ctx.font = `700 14px ${FONT_FAMILY}`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(isAgree ? '✔ 同意' : '✖ 不同意', pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+                ctx.fillText(hasChoice ? (isAgree ? '✔ 同意' : '✖ 不同意') : '已填答', pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
                 // 子題目回答
                 if (subLines.length > 0) {
@@ -2410,20 +2559,21 @@
             }
             const cfg = getActiveSettings();
             const headers = ['座號', '學生姓名', '家長姓名', '提交時間'];
-            cfg.items.forEach(it => {
+            const normItems = cfg.items.map(normalizeConsentItem);
+            normItems.forEach(it => {
                 headers.push(it.title);
-                (it.subQuestions || []).forEach(sq => headers.push(`${it.title} - ${sq.label}`));
+                (it.questions || []).forEach(q => headers.push(`${it.title} - ${q.label}`));
                 headers.push(`${it.title}(備註)`);
             });
 
             const rows = [headers];
             uniqueList.forEach(sub => {
                 const row = [sub.seatNo, sub.studentName, sub.parentName, sub.timestamp || ''];
-                cfg.items.forEach(it => {
+                normItems.forEach(it => {
                     const ans = sub.answers?.[it.id];
-                    row.push(ans?.choice === 'agree' ? '同意' : (ans?.choice === 'disagree' ? '不同意' : ''));
-                    (it.subQuestions || []).forEach(sq => {
-                        const found = (ans?.subAnswers || []).find(sa => sa.label === sq.label);
+                    row.push(ans?.choice === 'agree' ? '同意' : (ans?.choice === 'disagree' ? '不同意' : '已填答'));
+                    (it.questions || []).forEach(q => {
+                        const found = (ans?.subAnswers || []).find(sa => sa.label === q.label);
                         row.push(found?.answer || '');
                     });
                     row.push(ans?.note || '');
