@@ -433,7 +433,7 @@
                             </div>
                             <button type="button" id="archiveAllBtn"
                                 class="px-4 py-2.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition shadow-sm">
-                                📦 一鍵封存全班明細圖檔
+                                📦 一鍵封存
                             </button>
                             <button type="button" id="exportCsvBtn"
                                 class="px-4 py-2.5 rounded-full border-2 border-[var(--accent)] text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition">
@@ -883,34 +883,36 @@
             }
         }
 
-        /* ---------- 封存紀錄存取層 ---------- */
+        /* ---------- 封存紀錄存取層（使用 config 集合分塊儲存，相容既有 Firestore 權限規則） ---------- */
+        const ARCHIVES_INDEX_DOC = ["config", "consentArchivesIndex"];
+
         async function createArchiveBatch(archiveName, studentImages, cfg) {
+            const id = 'arch_' + Date.now();
+            const CHUNK_SIZE = 6;
+            const chunkCount = Math.ceil(studentImages.length / CHUNK_SIZE);
             const meta = {
+                id,
                 archiveName,
                 year: cfg.year,
                 className: cfg.className,
                 studentCount: studentImages.length,
+                chunkCount,
                 timestamp: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }),
                 timestampMs: Date.now()
             };
             if (hasFirebase) {
-                const archiveDocRef = await addDoc(collection(db, ARCHIVE_COLL_PATH), meta);
-                const studentsCol = collection(db, ARCHIVE_COLL_PATH, archiveDocRef.id, 'students');
-                // 分批寫入 subcollection，避免單一文件超過 1MB 限制
-                for (let i = 0; i < studentImages.length; i += 20) {
-                    const batch = writeBatch(db);
-                    studentImages.slice(i, i + 20).forEach(st => {
-                        const stRef = doc(studentsCol);
-                        batch.set(stRef, st);
-                    });
-                    await batch.commit();
+                for (let c = 0; c < chunkCount; c++) {
+                    const chunkStudents = studentImages.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+                    await setDoc(doc(db, "config", `archive_${id}_${c}`), { students: chunkStudents });
                 }
-                return archiveDocRef.id;
+                const existing = await fetchArchiveList();
+                const nextList = [meta, ...existing];
+                await setDoc(doc(db, ...ARCHIVES_INDEX_DOC), { list: nextList });
+                return id;
             } else {
                 let list = [];
                 try { list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]'); } catch {}
-                const id = 'arch_' + Date.now();
-                list.unshift({ id, ...meta, students: studentImages });
+                list.unshift({ ...meta, students: studentImages });
                 localStorage.setItem(LOCAL_ARCHIVES_KEY, JSON.stringify(list));
                 return id;
             }
@@ -918,17 +920,33 @@
 
         async function fetchArchiveList() {
             if (hasFirebase) {
-                const snap = await getDocs(query(collection(db, ARCHIVE_COLL_PATH), orderBy('timestampMs', 'desc')));
-                return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                try {
+                    const snap = await getDocs(collection(db, "config"));
+                    const idxDoc = snap.docs.find(d => d.id === "consentArchivesIndex");
+                    const list = idxDoc?.data()?.list || [];
+                    return [...list].sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+                } catch (err) {
+                    console.warn('fetchArchiveList error:', err);
+                    return [];
+                }
             } else {
                 try { return JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]'); } catch { return []; }
             }
         }
 
-        async function fetchArchiveStudents(archiveId) {
+        async function fetchArchiveStudents(archMeta) {
+            const archiveId = typeof archMeta === 'string' ? archMeta : archMeta.id;
+            const chunkCount = typeof archMeta === 'object' ? (archMeta.chunkCount || 1) : 1;
             if (hasFirebase) {
-                const snap = await getDocs(collection(db, ARCHIVE_COLL_PATH, archiveId, 'students'));
-                return snap.docs.map(d => d.data()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
+                const snap = await getDocs(collection(db, "config"));
+                const allStudents = [];
+                for (let c = 0; c < chunkCount; c++) {
+                    const chunkDoc = snap.docs.find(d => d.id === `archive_${archiveId}_${c}`);
+                    if (chunkDoc?.data()?.students) {
+                        allStudents.push(...chunkDoc.data().students);
+                    }
+                }
+                return allStudents.sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
             } else {
                 try {
                     const list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]');
@@ -938,15 +956,16 @@
             }
         }
 
-        async function deleteArchiveBatch(archiveId) {
+        async function deleteArchiveBatch(archMeta) {
+            const archiveId = typeof archMeta === 'string' ? archMeta : archMeta.id;
+            const chunkCount = typeof archMeta === 'object' ? (archMeta.chunkCount || 1) : 1;
             if (hasFirebase) {
-                const stSnap = await getDocs(collection(db, ARCHIVE_COLL_PATH, archiveId, 'students'));
-                for (let i = 0; i < stSnap.docs.length; i += 400) {
-                    const batch = writeBatch(db);
-                    stSnap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-                    await batch.commit();
+                for (let c = 0; c < chunkCount; c++) {
+                    await deleteDoc(doc(db, "config", `archive_${archiveId}_${c}`)).catch(() => {});
                 }
-                await deleteDoc(doc(db, ARCHIVE_COLL_PATH, archiveId));
+                const existing = await fetchArchiveList();
+                const nextList = existing.filter(a => a.id !== archiveId);
+                await setDoc(doc(db, ...ARCHIVES_INDEX_DOC), { list: nextList });
             } else {
                 try {
                     const list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]').filter(a => a.id !== archiveId);
@@ -1275,6 +1294,39 @@
             }[s]));
         }
 
+        function getOrderedAnswerEntries(sub, cfg) {
+            const answersObj = sub?.answers || {};
+            const cnNums = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+            const getTitleOrder = (title) => {
+                const t = String(title || '').trim();
+                for (let i = 0; i < cnNums.length; i++) {
+                    if (t.startsWith(cnNums[i])) return i;
+                }
+                const m = t.match(/^(\d+)/);
+                return m ? Number(m[1]) + 100 : 9999;
+            };
+
+            const usedKeys = new Set();
+            const ordered = [];
+            (cfg?.items || []).forEach(item => {
+                if (answersObj[item.id]) {
+                    ordered.push(answersObj[item.id]);
+                    usedKeys.add(item.id);
+                }
+            });
+
+            const remaining = Object.entries(answersObj)
+                .filter(([k]) => !usedKeys.has(k))
+                .map(([, v]) => v)
+                .sort((a, b) => {
+                    const oa = typeof a.order === 'number' ? a.order : getTitleOrder(a.title);
+                    const ob = typeof b.order === 'number' ? b.order : getTitleOrder(b.title);
+                    return oa - ob;
+                });
+
+            return [...ordered, ...remaining];
+        }
+
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
@@ -1289,9 +1341,48 @@
             container.innerHTML = '';
             cfg.items.forEach((item, idx) => {
                 if (!formChoices[item.id]) {
-                    formChoices[item.id] = { choice: '', note: '' };
+                    formChoices[item.id] = { choice: '', note: '', subAnswers: {} };
+                }
+                if (!formChoices[item.id].subAnswers) {
+                    formChoices[item.id].subAnswers = {};
                 }
                 const current = formChoices[item.id];
+                const subQuestions = Array.isArray(item.subQuestions) ? item.subQuestions : [];
+                const subQHtml = subQuestions.length > 0 ? `
+                    <div class="pt-3 border-t border-dashed border-gray-200 space-y-3">
+                        <p class="text-sm font-bold text-[var(--accent)]">📌 補充回答問題（請依序填答）：</p>
+                        ${subQuestions.map((sq, sqIdx) => {
+                            const sqVal = current.subAnswers[sq.id] || '';
+                            if (sq.type === 'choice') {
+                                const opts = String(sq.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+                                return `
+                                    <div class="bg-[var(--surface-soft)] rounded-2xl p-3.5 space-y-2">
+                                        <div class="font-bold text-gray-700 text-base">${sqIdx + 1}. ${escapeHtml(sq.label)}</div>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${opts.map(opt => `
+                                                <button type="button" data-sq-item="${escapeHtml(item.id)}" data-sq-id="${escapeHtml(sq.id)}" data-sq-opt="${escapeHtml(opt)}"
+                                                    class="px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
+                                                        sqVal === opt
+                                                            ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                                                            : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                                                    }">${escapeHtml(opt)}</button>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                            return `
+                                <div class="bg-[var(--surface-soft)] rounded-2xl p-3.5 space-y-2">
+                                    <div class="font-bold text-gray-700 text-base">${sqIdx + 1}. ${escapeHtml(sq.label)}</div>
+                                    <input type="text" data-sq-text-item="${escapeHtml(item.id)}" data-sq-text-id="${escapeHtml(sq.id)}"
+                                        value="${escapeHtml(sqVal)}" placeholder="請填寫回答"
+                                        class="w-full px-3.5 py-2 rounded-xl border border-gray-300 bg-white focus:border-[var(--accent)] outline-none text-base">
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '';
+
                 const card = document.createElement('div');
                 card.className = 'bg-white border-2 border-gray-100 rounded-3xl p-6 md:p-7 shadow-sm space-y-4';
                 card.innerHTML = `
@@ -1309,6 +1400,7 @@
                             <span>✖</span> 不同意
                         </button>
                     </div>
+                    ${subQHtml}
                     <div>
                         <input type="text" data-note-item="${escapeHtml(item.id)}" value="${escapeHtml(current.note)}"
                             placeholder="補充說明或備註（選填）"
@@ -1322,7 +1414,7 @@
                 btn.onclick = () => {
                     const itemId = btn.dataset.item;
                     const val = btn.dataset.val;
-                    formChoices[itemId] = { ...(formChoices[itemId] || {}), choice: val };
+                    formChoices[itemId] = { ...(formChoices[itemId] || { subAnswers: {} }), choice: val };
                     const siblingBtns = container.querySelectorAll(`button[data-item="${CSS.escape(itemId)}"]`);
                     siblingBtns.forEach(b => {
                         b.classList.remove('active-agree', 'active-disagree');
@@ -1333,10 +1425,40 @@
                 };
             });
 
+            container.querySelectorAll('button[data-sq-item]').forEach(btn => {
+                btn.onclick = () => {
+                    const itemId = btn.dataset.sqItem;
+                    const sqId = btn.dataset.sqId;
+                    const opt = btn.dataset.sqOpt;
+                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', subAnswers: {} };
+                    if (!formChoices[itemId].subAnswers) formChoices[itemId].subAnswers = {};
+                    formChoices[itemId].subAnswers[sqId] = opt;
+                    const siblings = container.querySelectorAll(`button[data-sq-item="${CSS.escape(itemId)}"][data-sq-id="${CSS.escape(sqId)}"]`);
+                    siblings.forEach(b => {
+                        const active = b.dataset.sqOpt === opt;
+                        b.className = `px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
+                            active
+                                ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                                : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                        }`;
+                    });
+                };
+            });
+
+            container.querySelectorAll('input[data-sq-text-item]').forEach(inp => {
+                inp.oninput = () => {
+                    const itemId = inp.dataset.sqTextItem;
+                    const sqId = inp.dataset.sqTextId;
+                    if (!formChoices[itemId]) formChoices[itemId] = { choice: '', note: '', subAnswers: {} };
+                    if (!formChoices[itemId].subAnswers) formChoices[itemId].subAnswers = {};
+                    formChoices[itemId].subAnswers[sqId] = inp.value;
+                };
+            });
+
             container.querySelectorAll('input[data-note-item]').forEach(inp => {
                 inp.oninput = () => {
                     const itemId = inp.dataset.noteItem;
-                    formChoices[itemId] = { ...(formChoices[itemId] || {}), note: inp.value };
+                    formChoices[itemId] = { ...(formChoices[itemId] || { subAnswers: {} }), note: inp.value };
                 };
             });
 
@@ -1410,17 +1532,33 @@
         }
 
         let selectedTemplateIds = new Set();
+        let templateDraftMap = {};
 
         function initManageDraft() {
             const cfg = getActiveSettings();
             const fixedIds = new Set(FIXED_TEMPLATES.map(t => t.id));
             selectedTemplateIds = new Set();
+            templateDraftMap = {};
+            FIXED_TEMPLATES.forEach(t => {
+                const savedOverride = settings?.templateEdits?.[t.id];
+                templateDraftMap[t.id] = JSON.parse(JSON.stringify(savedOverride || t));
+                if (!Array.isArray(templateDraftMap[t.id].subQuestions)) {
+                    templateDraftMap[t.id].subQuestions = [];
+                }
+            });
             const customItems = [];
             (cfg.items || []).forEach(item => {
                 if (fixedIds.has(item.id)) {
                     selectedTemplateIds.add(item.id);
+                    templateDraftMap[item.id] = {
+                        ...JSON.parse(JSON.stringify(item)),
+                        subQuestions: Array.isArray(item.subQuestions) ? JSON.parse(JSON.stringify(item.subQuestions)) : []
+                    };
                 } else {
-                    customItems.push({ ...item });
+                    customItems.push({
+                        ...JSON.parse(JSON.stringify(item)),
+                        subQuestions: Array.isArray(item.subQuestions) ? JSON.parse(JSON.stringify(item.subQuestions)) : []
+                    });
                 }
             });
             editableItemsDraft = customItems;
@@ -1431,28 +1569,116 @@
             editorReady = true;
         }
 
+        function renderSubQuestionsEditor(subQuestions, prefixAttr, itemKey) {
+            const listHtml = (subQuestions || []).map((sq, sqIdx) => `
+                <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-[var(--accent)]">子題目 ${sqIdx + 1}</span>
+                        <div class="flex items-center gap-2">
+                            <select data-sq-type-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
+                                class="text-xs px-2 py-1 rounded-lg border border-gray-300 bg-white">
+                                <option value="choice" ${sq.type === 'choice' ? 'selected' : ''}>單選題</option>
+                                <option value="text" ${sq.type === 'text' ? 'selected' : ''}>簡答題</option>
+                            </select>
+                            <button type="button" data-sq-del-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
+                                class="text-xs px-2.5 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 font-bold">刪除</button>
+                        </div>
+                    </div>
+                    <input type="text" data-sq-label-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
+                        value="${escapeHtml(sq.label)}" placeholder="請輸入子題目（例：請問學生飲食習慣？）"
+                        class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--accent)]">
+                    ${sq.type === 'choice' ? `
+                        <input type="text" data-sq-opts-${prefixAttr}="${escapeHtml(itemKey)}" data-sq-idx="${sqIdx}"
+                            value="${escapeHtml(sq.options || '')}" placeholder="選項請用逗號分隔（例：葷食, 素食, 不用餐）"
+                            class="w-full px-3 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--accent)]">
+                    ` : ''}
+                </div>
+            `).join('');
+
+            return `
+                <div class="pt-2 border-t border-dashed border-gray-300 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-gray-500">連續子題目（選填，可新增多個連續問題）</span>
+                        <button type="button" data-sq-add-${prefixAttr}="${escapeHtml(itemKey)}"
+                            class="text-xs px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 font-bold hover:bg-[var(--accent)] hover:text-white transition">
+                            ＋ 新增子題目
+                        </button>
+                    </div>
+                    ${listHtml}
+                </div>
+            `;
+        }
+
+        function bindSubQuestionsEvents(container, prefixAttr, getTargetItem) {
+            container.querySelectorAll(`[data-sq-add-${prefixAttr}]`).forEach(btn => {
+                btn.onclick = () => {
+                    const target = getTargetItem(btn.getAttribute(`data-sq-add-${prefixAttr}`));
+                    if (!target.subQuestions) target.subQuestions = [];
+                    target.subQuestions.push({
+                        id: 'sq_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                        label: '',
+                        type: 'choice',
+                        options: '是, 否'
+                    });
+                    renderManageItems();
+                };
+            });
+            container.querySelectorAll(`[data-sq-del-${prefixAttr}]`).forEach(btn => {
+                btn.onclick = () => {
+                    const target = getTargetItem(btn.getAttribute(`data-sq-del-${prefixAttr}`));
+                    target.subQuestions.splice(Number(btn.dataset.sqIdx), 1);
+                    renderManageItems();
+                };
+            });
+            container.querySelectorAll(`[data-sq-type-${prefixAttr}]`).forEach(sel => {
+                sel.onchange = () => {
+                    const target = getTargetItem(sel.getAttribute(`data-sq-type-${prefixAttr}`));
+                    target.subQuestions[Number(sel.dataset.sqIdx)].type = sel.value;
+                    renderManageItems();
+                };
+            });
+            container.querySelectorAll(`[data-sq-label-${prefixAttr}]`).forEach(inp => {
+                inp.oninput = () => {
+                    const target = getTargetItem(inp.getAttribute(`data-sq-label-${prefixAttr}`));
+                    target.subQuestions[Number(inp.dataset.sqIdx)].label = inp.value;
+                };
+            });
+            container.querySelectorAll(`[data-sq-opts-${prefixAttr}]`).forEach(inp => {
+                inp.oninput = () => {
+                    const target = getTargetItem(inp.getAttribute(`data-sq-opts-${prefixAttr}`));
+                    target.subQuestions[Number(inp.dataset.sqIdx)].options = inp.value;
+                };
+            });
+        }
+
         /* ---------- 老師管理同意書項目 UI ---------- */
         function renderManageItems() {
-            // 1. 固定同意書範本勾選區
+            // 1. 固定同意書範本勾選與編輯區
             const tplList = $('fixedTemplatesList');
             tplList.innerHTML = '';
-            FIXED_TEMPLATES.forEach(tpl => {
-                const checked = selectedTemplateIds.has(tpl.id);
-                const label = document.createElement('label');
-                label.className = `flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition ${
+            FIXED_TEMPLATES.forEach(baseTpl => {
+                const tpl = templateDraftMap[baseTpl.id] || baseTpl;
+                const checked = selectedTemplateIds.has(baseTpl.id);
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 transition space-y-3 ${
                     checked
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] shadow-sm'
-                        : 'bg-[var(--surface-soft)] border-gray-200 hover:border-[var(--line)]'
+                        : 'bg-[var(--surface-soft)] border-gray-200'
                 }`;
-                label.innerHTML = `
-                    <input type="checkbox" data-tpl-id="${escapeHtml(tpl.id)}" ${checked ? 'checked' : ''}
-                        class="mt-1 w-5 h-5 accent-[var(--accent)] shrink-0">
-                    <div class="space-y-1">
-                        <div class="font-bold text-gray-800 text-base md:text-lg">${escapeHtml(tpl.title)}</div>
-                        <p class="text-xs md:text-sm text-gray-500 leading-relaxed">${escapeHtml(tpl.description)}</p>
-                    </div>
+                card.innerHTML = `
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" data-tpl-id="${escapeHtml(baseTpl.id)}" ${checked ? 'checked' : ''}
+                            class="w-5 h-5 accent-[var(--accent)] shrink-0">
+                        <span class="font-bold text-[var(--accent)] text-base">${checked ? '已勾選發送' : '未勾選（點擊勾選發送）'}</span>
+                    </label>
+                    <input type="text" data-tpl-title="${escapeHtml(baseTpl.id)}" value="${escapeHtml(tpl.title)}"
+                        placeholder="同意書標題"
+                        class="w-full p-2.5 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-base">
+                    <textarea data-tpl-desc="${escapeHtml(baseTpl.id)}" rows="2" placeholder="同意書說明內容"
+                        class="w-full p-2.5 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-sm">${escapeHtml(tpl.description)}</textarea>
+                    ${renderSubQuestionsEditor(tpl.subQuestions, 'tpl', baseTpl.id)}
                 `;
-                tplList.appendChild(label);
+                tplList.appendChild(card);
             });
 
             tplList.querySelectorAll('input[data-tpl-id]').forEach(cb => {
@@ -1462,6 +1688,13 @@
                     renderManageItems();
                 };
             });
+            tplList.querySelectorAll('[data-tpl-title]').forEach(inp => {
+                inp.oninput = () => { templateDraftMap[inp.dataset.tplTitle].title = inp.value; };
+            });
+            tplList.querySelectorAll('[data-tpl-desc]').forEach(ta => {
+                ta.oninput = () => { templateDraftMap[ta.dataset.tplDesc].description = ta.value; };
+            });
+            bindSubQuestionsEvents(tplList, 'tpl', id => templateDraftMap[id]);
 
             // 2. 自訂同意書項目區
             const list = $('manageItemsList');
@@ -1484,6 +1717,7 @@
                         class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-lg">
                     <textarea data-desc-idx="${idx}" rows="2" placeholder="同意書說明文字"
                         class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-base">${escapeHtml(item.description)}</textarea>
+                    ${renderSubQuestionsEditor(item.subQuestions, 'custom', String(idx))}
                 `;
                 list.appendChild(row);
             });
@@ -1500,13 +1734,15 @@
                     renderManageItems();
                 };
             });
+            bindSubQuestionsEvents(list, 'custom', idx => editableItemsDraft[Number(idx)]);
         }
 
         $('addConsentItemBtn').onclick = () => {
             editableItemsDraft.push({
                 id: 'item_' + Date.now(),
                 title: `自訂同意書項目 ${editableItemsDraft.length + 1}`,
-                description: '請填寫此項同意書的詳細說明內容。'
+                description: '請填寫此項同意書的詳細說明內容。',
+                subQuestions: []
             });
             renderManageItems();
         };
@@ -1519,14 +1755,28 @@
             }
             const enabledFixed = FIXED_TEMPLATES
                 .filter(tpl => selectedTemplateIds.has(tpl.id))
-                .map(tpl => ({ ...tpl }));
+                .map(tpl => JSON.parse(JSON.stringify(templateDraftMap[tpl.id] || tpl)));
+            const validFixed = enabledFixed.every(it => it.title.trim() && it.description.trim());
+            if (!validFixed) {
+                window.showAlert('請確認已勾選的固定範本標題與說明皆已填寫！');
+                return;
+            }
             const mergedItems = [...enabledFixed, ...editableItemsDraft];
             if (mergedItems.length === 0) {
                 window.showAlert('請至少勾選一項固定範本或新增一項自訂同意書！');
                 return;
             }
+            // 驗證子題目標題
+            for (const it of mergedItems) {
+                for (const sq of (it.subQuestions || [])) {
+                    if (!sq.label.trim()) {
+                        window.showAlert(`請填寫「${it.title}」的子題目內容，或刪除空白子題目！`);
+                        return;
+                    }
+                }
+            }
             try {
-                await saveSettings({ ...getActiveSettings(), items: mergedItems });
+                await saveSettings({ ...getActiveSettings(), items: mergedItems, templateEdits: templateDraftMap });
                 window.showAlert('同意書項目與設定已儲存並同步！');
             } catch {
                 window.showAlert('儲存失敗，請檢查網路連線。');
@@ -1577,6 +1827,15 @@
                     window.showAlert(`請勾選「${item.title}」的同意意願！`);
                     return;
                 }
+                if (formChoices[item.id].choice === 'agree') {
+                    for (const sq of (item.subQuestions || [])) {
+                        const ansVal = (formChoices[item.id]?.subAnswers?.[sq.id] || '').trim();
+                        if (sq.type === 'choice' && !ansVal) {
+                            window.showAlert(`請選擇「${item.title}」的補充問題：${sq.label}`);
+                            return;
+                        }
+                    }
+                }
             }
             if (!hasSigned) {
                 window.showAlert('請於簽名欄簽寫家長姓名！');
@@ -1593,11 +1852,17 @@
             );
 
             const answersSnapshot = {};
-            cfg.items.forEach(item => {
+            cfg.items.forEach((item, idx) => {
+                const subAnswers = (item.subQuestions || []).map(sq => ({
+                    label: sq.label,
+                    answer: (formChoices[item.id]?.subAnswers?.[sq.id] || '').trim()
+                })).filter(sa => sa.answer !== '');
                 answersSnapshot[item.id] = {
+                    order: idx,
                     title: item.title,
                     choice: formChoices[item.id].choice,
-                    note: (formChoices[item.id].note || '').trim()
+                    note: (formChoices[item.id].note || '').trim(),
+                    ...(subAnswers.length > 0 ? { subAnswers } : {})
                 };
             });
 
@@ -1639,9 +1904,14 @@
 
             const list = $('receiptItemsList');
             list.innerHTML = '';
-            const entries = Object.values(sub.answers || {});
+            const entries = getOrderedAnswerEntries(sub, cfg);
             entries.forEach(ans => {
                 const isAgree = ans.choice === 'agree';
+                const subAnsHtml = Array.isArray(ans.subAnswers) && ans.subAnswers.length > 0
+                    ? `<div class="mt-1.5 pt-1.5 border-t border-dashed border-gray-200 space-y-0.5 text-sm text-gray-600">
+                        ${ans.subAnswers.map((sa, i) => `<div>・${escapeHtml(sa.label)}：<span class="font-bold text-gray-800">${escapeHtml(sa.answer)}</span></div>`).join('')}
+                       </div>`
+                    : '';
                 const row = document.createElement('div');
                 row.className = 'receipt-row p-4 rounded-2xl border border-gray-200 bg-[#f9fafb] flex flex-col gap-1';
                 row.innerHTML = `
@@ -1651,6 +1921,7 @@
                             isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
                         }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>
                     </div>
+                    ${subAnsHtml}
                     ${ans.note ? `<p class="text-sm text-gray-500">備註：${escapeHtml(ans.note)}</p>` : ''}
                 `;
                 list.appendChild(row);
@@ -1739,7 +2010,7 @@
 
             const measureCanvas = document.createElement('canvas');
             const mCtx = measureCanvas.getContext('2d');
-            const entries = Object.values(sub.answers || {});
+            const entries = getOrderedAnswerEntries(sub, cfg);
 
             // 預先計算各項目高度
             const pillW = 88;
@@ -1748,6 +2019,13 @@
             const rowLayouts = entries.map(ans => {
                 mCtx.font = `700 17px ${FONT_FAMILY}`;
                 const titleLines = wrapCanvasText(mCtx, ans.title, titleMaxW);
+                const subLines = [];
+                if (Array.isArray(ans.subAnswers)) {
+                    mCtx.font = `400 13.5px ${FONT_FAMILY}`;
+                    ans.subAnswers.forEach(sa => {
+                        subLines.push(...wrapCanvasText(mCtx, `・${sa.label}：${sa.answer}`, INNER_W - 36));
+                    });
+                }
                 let noteLines = [];
                 if (ans.note) {
                     mCtx.font = `400 13.5px ${FONT_FAMILY}`;
@@ -1755,9 +2033,10 @@
                 }
                 const titleBlockH = titleLines.length * 24;
                 const mainH = Math.max(titleBlockH, pillH);
-                const noteH = noteLines.length > 0 ? 8 + noteLines.length * 19 : 0;
-                const boxH = 16 + mainH + noteH + 16;
-                return { ans, titleLines, noteLines, boxH, mainH };
+                const subH = subLines.length > 0 ? 8 + subLines.length * 19 : 0;
+                const noteH = noteLines.length > 0 ? 6 + noteLines.length * 19 : 0;
+                const boxH = 16 + mainH + subH + noteH + 16;
+                return { ans, titleLines, subLines, noteLines, boxH, mainH, subH };
             });
 
             const headerH = 92;
@@ -1812,7 +2091,7 @@
             y += divider1H;
 
             // 各項同意書卡片（文字精準垂直置中）
-            rowLayouts.forEach(({ ans, titleLines, noteLines, boxH, mainH }) => {
+            rowLayouts.forEach(({ ans, titleLines, subLines, noteLines, boxH, mainH, subH }) => {
                 drawRoundRect(ctx, PAD, y, INNER_W, boxH, 16);
                 ctx.fillStyle = '#f9fafb';
                 ctx.fill();
@@ -1846,13 +2125,25 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(isAgree ? '✔ 同意' : '✖ 不同意', pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
+                // 子題目回答
+                if (subLines.length > 0) {
+                    ctx.fillStyle = '#374151';
+                    ctx.font = `400 13.5px ${FONT_FAMILY}`;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    const subStartY = contentTop + mainH + 8;
+                    subLines.forEach((sLine, idx) => {
+                        ctx.fillText(sLine, PAD + 18, subStartY + idx * 19);
+                    });
+                }
+
                 // 備註
                 if (noteLines.length > 0) {
                     ctx.fillStyle = '#6b7280';
                     ctx.font = `400 13.5px ${FONT_FAMILY}`;
                     ctx.textAlign = 'left';
                     ctx.textBaseline = 'top';
-                    const noteStartY = contentTop + mainH + 8;
+                    const noteStartY = contentTop + mainH + subH + 6;
                     noteLines.forEach((nLine, idx) => {
                         ctx.fillText(nLine, PAD + 18, noteStartY + idx * 19);
                     });
@@ -1977,7 +2268,7 @@
                 window.showAlert(`已成功封存「${archiveName}」（共 ${studentImages.length} 份明細圖檔）！可至「同意書封存區」分頁檢視。`);
             } catch (err) {
                 console.error(err);
-                window.showAlert('封存失敗，請檢查網路連線或儲存空間。');
+                window.showAlert(`封存失敗（${err?.code || err?.message || '請檢查網路連線'}）`);
             } finally {
                 btn.disabled = false;
                 btn.textContent = '確定封存';
@@ -2025,7 +2316,7 @@
                         const ok = await askConfirm(`確定要刪除封存紀錄「${arch.archiveName}」嗎？`);
                         if (!ok) return;
                         try {
-                            await deleteArchiveBatch(arch.id);
+                            await deleteArchiveBatch(arch);
                             renderArchiveListView();
                         } catch {
                             window.showAlert('刪除封存失敗，請重試。');
@@ -2049,7 +2340,7 @@
             const grid = $('archiveImagesGrid');
             grid.innerHTML = '<p class="text-gray-400 col-span-full py-4">載入全班圖檔中...</p>';
             try {
-                currentArchiveStudents = await fetchArchiveStudents(arch.id);
+                currentArchiveStudents = await fetchArchiveStudents(arch);
                 grid.innerHTML = '';
                 if (currentArchiveStudents.length === 0) {
                     grid.innerHTML = '<p class="text-gray-400 col-span-full">此封存紀錄沒有圖檔。</p>';
@@ -2122,6 +2413,7 @@
             const headers = ['座號', '學生姓名', '家長姓名', '提交時間'];
             cfg.items.forEach(it => {
                 headers.push(it.title);
+                (it.subQuestions || []).forEach(sq => headers.push(`${it.title} - ${sq.label}`));
                 headers.push(`${it.title}(備註)`);
             });
 
@@ -2131,6 +2423,10 @@
                 cfg.items.forEach(it => {
                     const ans = sub.answers?.[it.id];
                     row.push(ans?.choice === 'agree' ? '同意' : (ans?.choice === 'disagree' ? '不同意' : ''));
+                    (it.subQuestions || []).forEach(sq => {
+                        const found = (ans?.subAnswers || []).find(sa => sa.label === sq.label);
+                        row.push(found?.answer || '');
+                    });
                     row.push(ans?.note || '');
                 });
                 rows.push(row);
