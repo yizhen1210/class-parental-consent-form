@@ -1414,15 +1414,44 @@
             };
         }
 
-        // 去重邏輯（比照簿本需求調查：同一「座號 + 學生姓名」保留最新一筆）
+        // 去重與合併邏輯：同一「座號 + 學生姓名」合併各同意書項目的回答，避免填寫新同意書時覆蓋舊同意書紀錄
         function getUniqueSubmissions(rawRecords) {
             const map = new Map();
             rawRecords.forEach(item => {
                 if (item.recordType === 'archive_chunk') return;
                 const key = `${String(item.seatNo || '').trim()}_${String(item.studentName || '').trim()}`;
-                map.set(key, item);
+                const prev = map.get(key);
+                if (prev) {
+                    map.set(key, {
+                        ...prev,
+                        ...item,
+                        answers: { ...(prev.answers || {}), ...(item.answers || {}) }
+                    });
+                } else {
+                    map.set(key, { ...item, answers: { ...(item.answers || {}) } });
+                }
             });
             return Array.from(map.values()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
+        }
+
+        function findConsentItemById(itemId, cfg) {
+            const inActive = (cfg?.items || []).find(it => it.id === itemId);
+            if (inActive) return inActive;
+            if (settings?.templateEdits?.[itemId]) return settings.templateEdits[itemId];
+            const inCustom = (settings?.customTemplates || []).find(it => it.id === itemId);
+            if (inCustom) return inCustom;
+            const inFixed = FIXED_TEMPLATES.find(it => it.id === itemId);
+            if (inFixed) return inFixed;
+            return null;
+        }
+
+        function getFormItemsToRender(cfg) {
+            const onlyItemId = new URLSearchParams(window.location.search).get('item');
+            if (onlyItemId) {
+                const found = findConsentItemById(onlyItemId, cfg);
+                if (found) return { items: [found], isSingleMakeUp: true };
+            }
+            return { items: cfg.items || [], isSingleMakeUp: false };
         }
 
         function escapeHtml(str) {
@@ -1504,10 +1533,17 @@
             document.title = `${titleText}同意書填報區`;
             $('formNoticeText').textContent = cfg.notice;
 
-            // 1. 重繪家長填寫區的同意書項目（保留使用者目前已勾選的暫存狀態）
+            // 1. 重繪家長填寫區的同意書項目（支援 ?item= 單項補交連結，並保留使用者目前已勾選的暫存狀態）
             const container = $('consentItemsContainer');
             container.innerHTML = '';
-            cfg.items.forEach((rawItem) => {
+            const { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
+            if (isSingleMakeUp) {
+                const makeUpBanner = document.createElement('div');
+                makeUpBanner.className = 'bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-amber-800 font-bold text-base sm:text-lg';
+                makeUpBanner.textContent = '📌 單項同意書補交模式（送出後將自動合併至該生紀錄，不會覆蓋其他已繳交項目）';
+                container.appendChild(makeUpBanner);
+            }
+            formItems.forEach((rawItem) => {
                 const item = normalizeConsentItem(rawItem);
                 if (!formChoices[item.id]) {
                     formChoices[item.id] = { choice: '', note: '', qAnswers: {} };
@@ -1671,11 +1707,44 @@
 
             const statsContainer = $('statsCardsContainer');
             statsContainer.innerHTML = '';
-            cfg.items.forEach(rawItem => {
+
+            // 合併「目前勾選項目」與「尚未封存的歷史項目」，確保未封存的統計紀錄持續保留
+            const activeItemIds = new Set((cfg.items || []).map(it => it.id));
+            const statsItemsList = (cfg.items || []).map(it => ({ ...it, _isUnchecked: false }));
+            const extraItemMap = new Map();
+            uniqueList.forEach(sub => {
+                Object.entries(sub.answers || {}).forEach(([itemId, ans]) => {
+                    if (!activeItemIds.has(itemId) && !extraItemMap.has(itemId)) {
+                        const foundTpl = findConsentItemById(itemId, cfg);
+                        extraItemMap.set(itemId, {
+                            ...(foundTpl || { id: itemId, title: ans?.title || itemId, description: '' }),
+                            _isUnchecked: true
+                        });
+                    }
+                });
+            });
+            statsItemsList.push(...extraItemMap.values());
+
+            statsItemsList.forEach(rawItem => {
                 const item = normalizeConsentItem(rawItem);
+                const isUnchecked = Boolean(rawItem._isUnchecked);
                 const questions = item.questions || [];
                 const hasFollowUp = questions.length > 1;
                 const firstQ = questions[0];
+
+                const cardHeaderHtml = `
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                            ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">目前未勾選發送 · 保留未封存紀錄</span>` : ''}
+                        </div>
+                        <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
+                            class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition shrink-0"
+                            title="複製此單項同意書的專屬補交連結">
+                            🔗 複製補交連結
+                        </button>
+                    </div>
+                `;
 
                 const card = document.createElement('div');
                 card.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-3xl p-6 space-y-4';
@@ -1694,7 +1763,7 @@
                     });
 
                     card.innerHTML = `
-                        <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                        ${cardHeaderHtml}
                         <div class="grid grid-cols-2 gap-3 text-center">
                             ${Array.from(optBuckets.entries()).map(([optLabel, subs]) => `
                                 <div ${hasFollowUp ? `data-followup-opt="${escapeHtml(optLabel)}"` : ''}
@@ -1736,7 +1805,7 @@
                 const agreePct = total > 0 ? Math.round((agreeSubs.length / total) * 100) : 0;
 
                 card.innerHTML = `
-                    <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                    ${cardHeaderHtml}
                     <div class="grid grid-cols-2 gap-3 text-center">
                         <div ${hasFollowUp ? 'data-followup-agree' : ''}
                             class="bg-white rounded-2xl p-3 border border-emerald-100 ${
@@ -1769,6 +1838,20 @@
                     if (disagreeBox) disagreeBox.onclick = () => openFollowUpStatsModal(item, '不同意', disagreeSubs);
                 }
                 statsContainer.appendChild(card);
+            });
+
+            statsContainer.querySelectorAll('[data-copy-item-link]').forEach(btn => {
+                btn.onclick = async () => {
+                    const itemId = btn.dataset.copyItemLink;
+                    const itemTitle = btn.dataset.copyItemTitle;
+                    const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(itemId)}`;
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        window.showAlert(`已複製「${itemTitle}」專屬補交連結！\n可傳送給尚未繳交的家長單獨補填，送出後會自動合併紀錄。`);
+                    } catch {
+                        window.showAlert(`補交連結：\n${url}`);
+                    }
+                };
             });
 
             const listContainer = $('submissionsListContainer');
@@ -2165,7 +2248,8 @@
             }
 
             const cfg = getActiveSettings();
-            for (const rawItem of cfg.items) {
+            const { items: formItems } = getFormItemsToRender(cfg);
+            for (const rawItem of formItems) {
                 const item = normalizeConsentItem(rawItem);
                 const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
                 let skipRest = false;
@@ -2199,7 +2283,7 @@
             );
 
             const answersSnapshot = {};
-            cfg.items.forEach((rawItem, idx) => {
+            formItems.forEach((rawItem, idx) => {
                 const item = normalizeConsentItem(rawItem);
                 const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
                 let mainChoice = '';
