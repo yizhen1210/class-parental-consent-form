@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>家長各類同意書填寫</title>
+    <title>115學年度608同意書填報區</title>
 
     <!-- PWA / 桌面圖示 -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-    <meta name="theme-color" content="#05798c">
+    <meta name="theme-color" content="#6f4e37">
 
     <!-- 字體：芫荽體 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,20 +21,83 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
-        /* ---- 全站設計變數（沿用 base-collection.html 規範） ---- */
-        :root {
-            --bg: #e8e8e2;
-            --surface: #ffffff;
-            --text: #2e3a35;
-            --muted: #7f8a83;
-            --accent-rgb: 5, 121, 140;
+        /* ---- 全站設計變數與多風格主題（預設：經典咖啡） ---- */
+        :root,
+        [data-theme="coffee"] {
+            --bg: #f3ebe1;
+            --bg-pattern: radial-gradient(circle at 15% 15%, rgba(111, 78, 55, 0.08) 0%, transparent 45%),
+                          radial-gradient(circle at 85% 80%, rgba(166, 124, 82, 0.10) 0%, transparent 45%);
+            --surface: #fffdf9;
+            --surface-soft: #f9f3eb;
+            --text: #3b2820;
+            --header-text: #3b2820;
+            --muted: #846d60;
+            --accent-rgb: 111, 78, 55;
+            --accent: rgb(var(--accent-rgb));
+            --focus-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+            --accent-dark: color-mix(in srgb, var(--accent) 82%, #000);
+            --accent-soft: color-mix(in srgb, var(--accent) 11%, #fff);
+            --line: #d4c3b3;
+            --danger: #c05640;
+            --success: #3c7a57;
+            --header-btn-bg: rgba(255, 255, 255, 0.7);
+        }
+        [data-theme="halloween"] {
+            --bg: #261b30;
+            --bg-pattern: radial-gradient(circle at 15% 10%, rgba(230, 108, 31, 0.22) 0%, transparent 40%),
+                          radial-gradient(circle at 85% 85%, rgba(124, 58, 237, 0.22) 0%, transparent 45%);
+            --surface: #fffaf3;
+            --surface-soft: #fdf2e6;
+            --text: #332028;
+            --header-text: #fde68a;
+            --muted: #8b6f78;
+            --accent-rgb: 217, 107, 39;
+            --accent: rgb(var(--accent-rgb));
+            --focus-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+            --accent-dark: color-mix(in srgb, var(--accent) 82%, #000);
+            --accent-soft: color-mix(in srgb, var(--accent) 12%, #fff);
+            --line: #e4c5b2;
+            --danger: #b91c1c;
+            --success: #2f7d5b;
+            --header-btn-bg: rgba(255, 250, 243, 0.92);
+        }
+        [data-theme="christmas"] {
+            --bg: #1a3c2f;
+            --bg-pattern: radial-gradient(circle at 12% 12%, rgba(212, 163, 115, 0.18) 0%, transparent 42%),
+                          radial-gradient(circle at 88% 82%, rgba(185, 43, 43, 0.18) 0%, transparent 45%);
+            --surface: #fffdf9;
+            --surface-soft: #f9f3ee;
+            --text: #2c2421;
+            --header-text: #fef3c7;
+            --muted: #786a65;
+            --accent-rgb: 185, 43, 43;
             --accent: rgb(var(--accent-rgb));
             --focus-glow: color-mix(in srgb, var(--accent) 40%, transparent);
             --accent-dark: color-mix(in srgb, var(--accent) 82%, #000);
             --accent-soft: color-mix(in srgb, var(--accent) 10%, #fff);
-            --line: #b4bab2;
-            --danger: #c4674f;
-            --success: #2a7b5c;
+            --line: #d6c5bc;
+            --danger: #b92b2b;
+            --success: #246a49;
+            --header-btn-bg: rgba(255, 253, 249, 0.92);
+        }
+        [data-theme="trip"] {
+            --bg: #e6f3ec;
+            --bg-pattern: radial-gradient(circle at 18% 12%, rgba(250, 204, 21, 0.18) 0%, transparent 40%),
+                          radial-gradient(circle at 85% 85%, rgba(42, 138, 97, 0.14) 0%, transparent 45%);
+            --surface: #ffffff;
+            --surface-soft: #f2f9f5;
+            --text: #1f3a34;
+            --header-text: #1f3a34;
+            --muted: #5f7c74;
+            --accent-rgb: 42, 138, 97;
+            --accent: rgb(var(--accent-rgb));
+            --focus-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+            --accent-dark: color-mix(in srgb, var(--accent) 82%, #000);
+            --accent-soft: color-mix(in srgb, var(--accent) 11%, #fff);
+            --line: #b8d8c8;
+            --danger: #c45b43;
+            --success: #2a8a61;
+            --header-btn-bg: rgba(255, 255, 255, 0.8);
         }
         * { box-sizing: border-box; }
         body {
@@ -42,9 +105,47 @@
             font-size: 18px;
             margin: 0;
             min-height: 100vh;
-            background: var(--bg);
+            background-color: var(--bg);
+            background-image: var(--bg-pattern);
+            background-attachment: fixed;
             color: var(--text);
+            transition: background-color 0.28s ease, color 0.28s ease;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---- 風格切換列 ---- */
+        .theme-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .theme-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 15px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            border: 2px solid var(--line);
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+        .theme-pill:hover {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .theme-pill.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--focus-glow);
         }
 
         /* ---- 頂部 Header 標準網格佈局 ---- */
@@ -75,6 +176,7 @@
             margin: 0;
             line-height: 1.3;
             font-weight: 700;
+            color: var(--header-text);
         }
         .title-edit-btn {
             display: inline-flex;
@@ -97,7 +199,7 @@
         .title-edit-btn:hover { background: var(--accent); color: #fff; }
 
         #loginBtn, #logoutBtn {
-            background: transparent;
+            background: var(--header-btn-bg);
             padding: 8px 20px;
             border-radius: 50px;
             font-family: inherit;
@@ -175,7 +277,7 @@
         }
         .btn-ok { background: var(--accent); color: #fff; }
         .btn-ok:hover { background: var(--accent-dark); }
-        .btn-cancel { background: #f2f8f9; color: var(--accent); }
+        .btn-cancel { background: var(--accent-soft); color: var(--accent); }
         .btn-cancel:hover { background: var(--accent); color: #fff; }
         .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger) !important; }
         .btn-danger:hover { opacity: 0.9; }
@@ -217,9 +319,9 @@
     <header>
         <div class="header-title" data-gated>
             <h1>
-                <span id="headerTitleText">114 學年度 608 班</span>
+                <span id="themeDecoIcon" aria-hidden="true">☕</span>
+                <span id="headerTitleText">115學年度608</span><span class="block sm:inline mt-1 sm:mt-0">同意書填報區</span>
                 <button id="editClassBtn" class="title-edit-btn admin-only hidden" title="修改標題與班級設定" aria-label="修改標題與班級設定">✏️</button>
-                <span class="block sm:inline mt-1 sm:mt-0">各類同意書</span>
             </h1>
         </div>
         <div class="header-actions">
@@ -230,6 +332,14 @@
 
     <!-- ====== 主內容容器 ====== -->
     <div class="max-w-[1080px] mx-auto px-4 pb-16" data-gated>
+        <!-- 一鍵切換風格列 -->
+        <div class="theme-bar" id="themeSwitcher" role="group" aria-label="一鍵切換頁面風格">
+            <button type="button" class="theme-pill active" data-theme-btn="coffee">☕ 經典咖啡</button>
+            <button type="button" class="theme-pill" data-theme-btn="halloween">🎃 萬聖節</button>
+            <button type="button" class="theme-pill" data-theme-btn="christmas">🎄 聖誕節</button>
+            <button type="button" class="theme-pill" data-theme-btn="trip">🚌 班遊郊遊</button>
+        </div>
+
         <!-- 老師端分頁切換 -->
         <div id="adminTabs" class="admin-only hidden flex bg-white rounded-t-[2rem] border-b border-gray-200 overflow-hidden shadow-sm">
             <button id="tabFormBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]">
@@ -244,7 +354,7 @@
         </div>
 
         <!-- 主卡片 -->
-        <main id="content" class="bg-white rounded-[2rem] shadow-lg border border-black/5 overflow-hidden">
+        <main id="content" class="bg-[var(--surface)] rounded-[2rem] shadow-lg border border-black/5 overflow-hidden">
             <!-- 1. 家長填寫區 -->
             <section id="parentFormSection" class="p-6 md:p-10 space-y-8">
                 <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/20 rounded-2xl p-5 text-center">
@@ -255,7 +365,7 @@
 
                 <form id="consentForm" class="space-y-8">
                     <!-- 學生與家長基本資料 -->
-                    <div class="bg-[#f8f9f7] border border-[var(--line)]/50 rounded-3xl p-6 md:p-8 space-y-4">
+                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
                         <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
                             <span>👤</span> 學生與家長基本資料
                         </h2>
@@ -282,7 +392,7 @@
                     <div id="consentItemsContainer" class="space-y-6"></div>
 
                     <!-- 家長電子簽名與確認 -->
-                    <div class="bg-[#f8f9f7] border border-[var(--line)]/50 rounded-3xl p-6 md:p-8 space-y-4">
+                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
                                 <span>✍️</span> 家長簽名確認 <span class="text-[var(--danger)] text-lg">*</span>
@@ -393,8 +503,8 @@
 
                     <div class="border-t-2 border-dashed border-gray-300 pt-4 text-left">
                         <p class="text-sm font-bold text-gray-500 mb-2">家長電子簽名：</p>
-                        <div class="border border-gray-200 rounded-xl p-2 bg-[#fcfcfb] inline-block">
-                            <img id="receiptSigImg" alt="家長簽名" class="max-h-28 object-contain" />
+                        <div class="border border-gray-200 rounded-xl p-3 bg-[#fcfcfb] flex items-center justify-center min-h-[112px]">
+                            <img id="receiptSigImg" alt="家長簽名" style="height: 112px; width: auto; max-width: 100%; display: block;" />
                         </div>
                     </div>
                 </div>
@@ -421,10 +531,10 @@
     <div id="settingsModal" class="modal-overlay">
         <div class="modal-content text-left">
             <p class="modal-title text-center">標題與班級設定</p>
-            <label class="block text-sm font-bold text-gray-600 mb-1">學年度（例：114 學年度）</label>
-            <input type="text" id="settingYearInput" placeholder="114 學年度">
-            <label class="block text-sm font-bold text-gray-600 mb-1">班級名稱（例：608 班）</label>
-            <input type="text" id="settingClassInput" placeholder="608 班">
+            <label class="block text-sm font-bold text-gray-600 mb-1">學年度（例：115學年度）</label>
+            <input type="text" id="settingYearInput" placeholder="115學年度">
+            <label class="block text-sm font-bold text-gray-600 mb-1">班級名稱（例：608）</label>
+            <input type="text" id="settingClassInput" placeholder="608">
             <label class="block text-sm font-bold text-gray-600 mb-1">全班應繳人數（選填，用於計算回收率）</label>
             <input type="number" id="settingTotalStudentsInput" min="1" placeholder="例：28">
             <label class="block text-sm font-bold text-gray-600 mb-1">表單上方提醒文字</label>
@@ -508,8 +618,8 @@
         /* ================================================ */
 
         const DEFAULT_SETTINGS = {
-            year: "114 學年度",
-            className: "608 班",
+            year: "115學年度",
+            className: "608",
             totalStudents: "",
             notice: "※ 請家長詳閱以下各類同意書內容並逐項勾選，填寫完成後請於下方簽名提交",
             items: [
@@ -904,6 +1014,32 @@
         }
         $('clearSigBtn').onclick = clearSignature;
 
+        /* ---------- 一鍵切換風格邏輯 ---------- */
+        const THEME_META = {
+            coffee:    { icon: '☕', color: '#6f4e37' },
+            halloween: { icon: '🎃', color: '#d96b27' },
+            christmas: { icon: '🎄', color: '#b92b2b' },
+            trip:      { icon: '🚌', color: '#2a8a61' }
+        };
+
+        function applyTheme(themeKey) {
+            const key = THEME_META[themeKey] ? themeKey : 'coffee';
+            document.documentElement.setAttribute('data-theme', key);
+            localStorage.setItem('consent_theme', key);
+            const meta = THEME_META[key];
+            if ($('themeDecoIcon')) $('themeDecoIcon').textContent = meta.icon;
+            const themeMetaTag = document.querySelector('meta[name="theme-color"]');
+            if (themeMetaTag) themeMetaTag.setAttribute('content', meta.color);
+            document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.themeBtn === key);
+            });
+        }
+
+        document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+            btn.addEventListener('click', () => applyTheme(btn.dataset.themeBtn));
+        });
+        applyTheme(localStorage.getItem('consent_theme') || 'coffee');
+
         /* ---------- 工具函式 ---------- */
         function getActiveSettings() {
             return {
@@ -934,9 +1070,9 @@
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
-            const titleText = `${cfg.year} ${cfg.className}`.trim();
+            const titleText = `${cfg.year}${cfg.className}`.trim();
             $('headerTitleText').textContent = titleText;
-            document.title = `${titleText} 各類同意書`;
+            document.title = `${titleText}同意書填報區`;
             $('formNoticeText').textContent = cfg.notice;
 
             // 1. 重繪家長填寫區的同意書項目（保留使用者目前已勾選的暫存狀態）
@@ -1025,7 +1161,7 @@
                 const agreePct = total > 0 ? Math.round((agreeCount / total) * 100) : 0;
 
                 const card = document.createElement('div');
-                card.className = 'bg-[#f8f9f7] border border-gray-200 rounded-3xl p-6 space-y-4';
+                card.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-3xl p-6 space-y-4';
                 card.innerHTML = `
                     <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
                     <div class="grid grid-cols-2 gap-3 text-center">
@@ -1056,7 +1192,7 @@
                 uniqueList.forEach(sub => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'bg-[#f8f9f7] hover:bg-[var(--accent-soft)] border-2 border-transparent hover:border-[var(--accent)]/40 text-gray-700 hover:text-[var(--accent)] px-5 py-3 rounded-2xl text-xl font-bold transition shadow-sm';
+                    btn.className = 'bg-[var(--surface-soft)] hover:bg-[var(--accent-soft)] border-2 border-transparent hover:border-[var(--accent)]/40 text-gray-700 hover:text-[var(--accent)] px-5 py-3 rounded-2xl text-xl font-bold transition shadow-sm';
                     btn.textContent = `${String(sub.seatNo).padStart(2, '0')} ${sub.studentName}（${sub.parentName}）`;
                     btn.onclick = () => openDetailModal(sub);
                     listContainer.appendChild(btn);
@@ -1076,7 +1212,7 @@
             list.innerHTML = '';
             editableItemsDraft.forEach((item, idx) => {
                 const row = document.createElement('div');
-                row.className = 'bg-[#f8f9f7] border border-gray-200 rounded-2xl p-5 space-y-3';
+                row.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-5 space-y-3';
                 row.innerHTML = `
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-[var(--accent)]">項目 ${idx + 1}</span>
@@ -1234,7 +1370,7 @@
         function openDetailModal(sub) {
             currentDetailRecord = sub;
             const cfg = getActiveSettings();
-            $('receiptClassTitle').textContent = `${cfg.year} ${cfg.className} 家長同意書回執明細`;
+            $('receiptClassTitle').textContent = `${cfg.year}${cfg.className} 家長同意書回執明細`;
             $('receiptStudentTitle').textContent = `${String(sub.seatNo).padStart(2, '0')} 號 ${sub.studentName}`;
             $('receiptMetaText').textContent = `家長：${sub.parentName} ｜ 提交時間：${sub.timestamp || ''}`;
 
@@ -1244,11 +1380,11 @@
             entries.forEach(ans => {
                 const isAgree = ans.choice === 'agree';
                 const row = document.createElement('div');
-                row.className = 'p-4 rounded-2xl border border-gray-200 bg-[#f9fafb] flex flex-col gap-1';
+                row.className = 'receipt-row p-4 rounded-2xl border border-gray-200 bg-[#f9fafb] flex flex-col gap-1';
                 row.innerHTML = `
                     <div class="flex justify-between items-center gap-3">
-                        <span class="font-bold text-gray-800">${escapeHtml(ans.title)}</span>
-                        <span class="px-3 py-1 rounded-full text-sm font-bold shrink-0 ${
+                        <span class="receipt-row-title font-bold text-gray-800 leading-snug">${escapeHtml(ans.title)}</span>
+                        <span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 ${
                             isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
                         }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>
                     </div>
@@ -1257,7 +1393,8 @@
                 list.appendChild(row);
             });
 
-            $('receiptSigImg').src = sub.signatureDataUrl || '';
+            const sigImg = $('receiptSigImg');
+            sigImg.src = sub.signatureDataUrl || '';
             $('detailModal').style.display = 'flex';
         }
 
@@ -1296,10 +1433,59 @@
                 const script = document.createElement('script');
                 script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
                 document.body.appendChild(script);
-                await new Promise(resolve => { script.onload = resolve; });
+                await new Promise((resolve, reject) => {
+                    script.onload = resolve;
+                    script.onerror = reject;
+                });
+            }
+            const origSigImg = $('receiptSigImg');
+            if (origSigImg && origSigImg.src) {
+                if (!origSigImg.complete) {
+                    await new Promise(resolve => {
+                        origSigImg.onload = resolve;
+                        origSigImg.onerror = resolve;
+                    });
+                }
+                if (origSigImg.decode) {
+                    await origSigImg.decode().catch(() => {});
+                }
             }
             try {
-                const canvas = await window.html2canvas(element, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                const canvas = await window.html2canvas(element, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    allowTaint: true,
+                    onclone: (clonedDoc) => {
+                        // 1. 修正 html2canvas 繪製芫荽體時的垂直置中偏移
+                        clonedDoc.querySelectorAll('.receipt-row-title').forEach(el => {
+                            el.style.position = 'relative';
+                            el.style.top = '-3px';
+                        });
+                        clonedDoc.querySelectorAll('.receipt-badge').forEach(el => {
+                            el.style.display = 'inline-block';
+                            el.style.lineHeight = '1';
+                            el.style.paddingTop = '6px';
+                            el.style.paddingBottom = '10px';
+                        });
+                        // 2. 將簽名 <img> 轉為 <canvas> 確保匯出時完整呈現不消失
+                        const clonedImg = clonedDoc.getElementById('receiptSigImg');
+                        if (clonedImg && origSigImg && origSigImg.naturalWidth > 0) {
+                            const rect = origSigImg.getBoundingClientRect();
+                            const drawW = Math.max(Math.round(rect.width), 1);
+                            const drawH = Math.max(Math.round(rect.height), 1);
+                            const sigCloneCanvas = clonedDoc.createElement('canvas');
+                            sigCloneCanvas.width = drawW * 2;
+                            sigCloneCanvas.height = drawH * 2;
+                            sigCloneCanvas.style.width = `${drawW}px`;
+                            sigCloneCanvas.style.height = `${drawH}px`;
+                            sigCloneCanvas.style.display = 'block';
+                            const ctx = sigCloneCanvas.getContext('2d');
+                            ctx.drawImage(origSigImg, 0, 0, sigCloneCanvas.width, sigCloneCanvas.height);
+                            clonedImg.replaceWith(sigCloneCanvas);
+                        }
+                    }
+                });
                 const link = document.createElement('a');
                 link.href = canvas.toDataURL('image/png');
                 link.download = `${currentDetailRecord.seatNo}號_${currentDetailRecord.studentName}_同意書明細.png`;
