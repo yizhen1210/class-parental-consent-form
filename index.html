@@ -1533,15 +1533,12 @@
             document.title = `${titleText}同意書填報區`;
             $('formNoticeText').textContent = cfg.notice;
 
-            // 1. 重繪家長填寫區的同意書項目（支援 ?item= 單項補交連結，並保留使用者目前已勾選的暫存狀態）
+            // 1. 重繪家長填寫區的同意書項目（支援 ?item= 獨立單項連結，並保留使用者目前已勾選的暫存狀態）
             const container = $('consentItemsContainer');
             container.innerHTML = '';
             const { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
-            if (isSingleMakeUp) {
-                const makeUpBanner = document.createElement('div');
-                makeUpBanner.className = 'bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-amber-800 font-bold text-base sm:text-lg';
-                makeUpBanner.textContent = '📌 單項同意書補交模式（送出後將自動合併至該生紀錄，不會覆蓋其他已繳交項目）';
-                container.appendChild(makeUpBanner);
+            if (isSingleMakeUp && formItems[0]) {
+                document.title = `${titleText}同意書填報區｜${formItems[0].title}`;
             }
             formItems.forEach((rawItem) => {
                 const item = normalizeConsentItem(rawItem);
@@ -1708,19 +1705,22 @@
             const statsContainer = $('statsCardsContainer');
             statsContainer.innerHTML = '';
 
-            // 合併「目前勾選項目」與「尚未封存的歷史項目」，確保未封存的統計紀錄持續保留
+            // 合併「目前勾選項目」、「已發布但尚未移除的項目（即使目前 0 筆紀錄）」與「尚未封存的歷史紀錄項目」
             const activeItemIds = new Set((cfg.items || []).map(it => it.id));
             const statsItemsList = (cfg.items || []).map(it => ({ ...it, _isUnchecked: false }));
             const extraItemMap = new Map();
+            const addExtraItem = (itemId, fallbackTitle = '') => {
+                if (activeItemIds.has(itemId) || extraItemMap.has(itemId)) return;
+                const foundTpl = findConsentItemById(itemId, cfg);
+                extraItemMap.set(itemId, {
+                    ...(foundTpl || { id: itemId, title: fallbackTitle || itemId, description: '' }),
+                    _isUnchecked: true
+                });
+            };
+            (settings?.publishedItemIds || []).forEach(itemId => addExtraItem(itemId));
             uniqueList.forEach(sub => {
                 Object.entries(sub.answers || {}).forEach(([itemId, ans]) => {
-                    if (!activeItemIds.has(itemId) && !extraItemMap.has(itemId)) {
-                        const foundTpl = findConsentItemById(itemId, cfg);
-                        extraItemMap.set(itemId, {
-                            ...(foundTpl || { id: itemId, title: ans?.title || itemId, description: '' }),
-                            _isUnchecked: true
-                        });
-                    }
+                    addExtraItem(itemId, ans?.title);
                 });
             });
             statsItemsList.push(...extraItemMap.values());
@@ -1736,13 +1736,22 @@
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="space-y-1">
                             <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
-                            ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">目前未勾選發送 · 保留未封存紀錄</span>` : ''}
+                            ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>` : ''}
                         </div>
-                        <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
-                            class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition shrink-0"
-                            title="複製此單項同意書的專屬補交連結">
-                            🔗 複製補交連結
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
+                                class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition"
+                                title="複製此同意書的獨立填寫連結">
+                                🔗 複製專屬連結
+                            </button>
+                            ${isUnchecked ? `
+                                <button type="button" data-remove-stats-card="${escapeHtml(item.id)}" data-remove-stats-title="${escapeHtml(item.title)}"
+                                    class="text-xs px-2.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-[var(--danger)] font-bold hover:bg-red-100 transition"
+                                    title="從統計區移除此卡片">
+                                    ✕
+                                </button>
+                            ` : ''}
+                        </div>
                     </div>
                 `;
 
@@ -1845,11 +1854,27 @@
                     const itemId = btn.dataset.copyItemLink;
                     const itemTitle = btn.dataset.copyItemTitle;
                     const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(itemId)}`;
+                    const shareText = `${url}\n📋 ${itemTitle}\n請家長線上填寫並完成電子簽名送出。`;
                     try {
-                        await navigator.clipboard.writeText(url);
-                        window.showAlert(`已複製「${itemTitle}」專屬補交連結！\n可傳送給尚未繳交的家長單獨補填，送出後會自動合併紀錄。`);
+                        await navigator.clipboard.writeText(shareText);
+                        window.showAlert(`已複製「${itemTitle}」專屬連結與說明文字！\n貼到 LINE 傳送給家長即可。`);
                     } catch {
-                        window.showAlert(`補交連結：\n${url}`);
+                        window.showAlert(`專屬獨立連結：\n${shareText}`);
+                    }
+                };
+            });
+
+            statsContainer.querySelectorAll('[data-remove-stats-card]').forEach(btn => {
+                btn.onclick = async () => {
+                    const itemId = btn.dataset.removeStatsCard;
+                    const itemTitle = btn.dataset.removeStatsTitle;
+                    const ok = await askConfirm(`確定要從統計區移除「${itemTitle}」卡片嗎？（若已有學生填寫紀錄，須先清除紀錄才會完全消失）`);
+                    if (!ok) return;
+                    const nextPublished = (settings?.publishedItemIds || []).filter(id => id !== itemId);
+                    try {
+                        await saveSettings({ ...getActiveSettings(), publishedItemIds: nextPublished });
+                    } catch {
+                        window.showAlert('移除失敗，請檢查網路連線。');
                     }
                 };
             });
@@ -2195,9 +2220,12 @@
                 return;
             }
             try {
+                const prevPublished = Array.isArray(settings?.publishedItemIds) ? settings.publishedItemIds : [];
+                const nextPublishedIds = Array.from(new Set([...prevPublished, ...mergedItems.map(it => it.id)]));
                 await saveSettings({
                     ...getActiveSettings(),
                     items: mergedItems,
+                    publishedItemIds: nextPublishedIds,
                     templateEdits: templateDraftMap,
                     customTemplates: customTemplatesList
                 });
@@ -2248,7 +2276,10 @@
             }
 
             const cfg = getActiveSettings();
-            const { items: formItems } = getFormItemsToRender(cfg);
+            const { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
+            if (isSingleMakeUp && formItems[0]) {
+                document.title = `${titleText}同意書填報區｜${formItems[0].title}`;
+            }
             for (const rawItem of formItems) {
                 const item = normalizeConsentItem(rawItem);
                 const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
