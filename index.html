@@ -214,10 +214,19 @@
         #logoutBtn:hover { background: var(--danger); color: #fff; }
 
         @media (max-width: 680px) {
-            header { padding: 18px 14px; margin-bottom: 16px; }
-            header h1 { font-size: 1.35em; }
-            .title-edit-btn { width: 32px; height: 32px; font-size: 16px; }
-            #loginBtn, #logoutBtn { padding: 6px 13px; font-size: 0.85em; }
+            header {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+                padding: 16px 14px;
+                margin-bottom: 14px;
+            }
+            .header-title { width: 100%; text-align: center; }
+            .header-actions { width: 100%; justify-content: center; }
+            header h1 { font-size: 1.45em; }
+            .title-edit-btn { width: 34px; height: 34px; font-size: 16px; }
+            #loginBtn, #logoutBtn { padding: 6px 16px; font-size: 0.9em; }
         }
 
         /* ---- 載入 gate：首次資料到齊前隱藏會變動的內容 ---- */
@@ -285,11 +294,12 @@
         .admin-only.hidden { display: none !important; }
         .hidden { display: none !important; }
 
-        /* ---- 同意/不同意選擇按鈕 ---- */
+        /* ---- 同意/不同意/單選按鈕（統一大小與觸控體驗） ---- */
         .choice-btn {
             border: 2px solid var(--line);
-            background: #f9fafb;
+            background: #ffffff;
             color: var(--text);
+            touch-action: manipulation;
             transition: all 0.18s ease;
         }
         .choice-btn:hover { border-color: var(--accent); }
@@ -303,6 +313,12 @@
             background: #fdf0ed;
             border-color: var(--danger);
             color: var(--danger);
+            font-weight: 700;
+        }
+        .choice-btn.active-choice {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent);
             font-weight: 700;
         }
 
@@ -331,7 +347,7 @@
     </header>
 
     <!-- ====== 主內容容器 ====== -->
-    <div class="max-w-[1080px] mx-auto px-4 pb-16" data-gated>
+    <div class="max-w-[1080px] mx-auto px-3 sm:px-4 pb-16" data-gated>
         <!-- 老師端分頁切換 -->
         <div id="adminTabs" class="admin-only hidden flex flex-wrap bg-white rounded-t-[2rem] border-b border-gray-200 overflow-hidden shadow-sm">
             <button id="tabFormBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]">
@@ -351,34 +367,34 @@
         <!-- 主卡片 -->
         <main id="content" class="bg-[var(--surface)] rounded-[2rem] shadow-lg border border-black/5 overflow-hidden">
             <!-- 1. 家長填寫區 -->
-            <section id="parentFormSection" class="p-6 md:p-10 space-y-8">
-                <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/20 rounded-2xl p-5 text-center">
-                    <p id="formNoticeText" class="text-lg md:text-xl font-bold text-[var(--accent)]">
+            <section id="parentFormSection" class="p-4 sm:p-6 md:p-10 space-y-6 sm:space-y-8">
+                <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/20 rounded-2xl p-4 sm:p-5 text-center">
+                    <p id="formNoticeText" class="text-lg sm:text-xl md:text-2xl font-bold text-[var(--accent)] leading-relaxed">
                         ※ 請家長詳閱以下各類同意書內容並逐項勾選，填寫完成後請於下方簽名提交
                     </p>
                 </div>
 
-                <form id="consentForm" class="space-y-8">
+                <form id="consentForm" class="space-y-6 sm:space-y-8">
                     <!-- 學生與家長基本資料 -->
-                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
-                        <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
+                    <div class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 space-y-4">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--accent)] flex items-center gap-2">
                             <span>👤</span> 學生與家長基本資料
                         </h2>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-sm font-bold text-gray-600 mb-1">學生座號 <span class="text-[var(--danger)]">*</span></label>
+                                <label class="block text-base sm:text-lg font-bold text-gray-700 mb-1.5">學生座號 <span class="text-[var(--danger)]">*</span></label>
                                 <input type="number" id="seatNoInput" min="1" max="99" placeholder="例：5" required
-                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                                    class="w-full p-3.5 sm:p-4 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl sm:text-2xl">
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-600 mb-1">學生姓名 <span class="text-[var(--danger)]">*</span></label>
+                                <label class="block text-base sm:text-lg font-bold text-gray-700 mb-1.5">學生姓名 <span class="text-[var(--danger)]">*</span></label>
                                 <input type="text" id="studentNameInput" placeholder="請輸入學生姓名" required
-                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                                    class="w-full p-3.5 sm:p-4 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl sm:text-2xl">
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-600 mb-1">家長姓名 <span class="text-[var(--danger)]">*</span></label>
+                                <label class="block text-base sm:text-lg font-bold text-gray-700 mb-1.5">家長姓名 <span class="text-[var(--danger)]">*</span></label>
                                 <input type="text" id="parentNameInput" placeholder="請輸入家長姓名" required
-                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                                    class="w-full p-3.5 sm:p-4 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl sm:text-2xl">
                             </div>
                         </div>
                     </div>
@@ -387,23 +403,23 @@
                     <div id="consentItemsContainer" class="space-y-6"></div>
 
                     <!-- 家長電子簽名與確認 -->
-                    <div id="signatureSection" class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-3xl p-6 md:p-8 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
-                                <span>✍️</span> 家長簽名確認 <span class="text-[var(--danger)] text-lg">*</span>
+                    <div id="signatureSection" class="bg-[var(--surface-soft)] border border-[var(--line)]/60 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-2xl sm:text-3xl font-bold text-[var(--accent)] flex items-center gap-2">
+                                <span>✍️</span> 家長簽名確認 <span class="text-[var(--danger)] text-xl">*</span>
                             </h2>
                             <button type="button" id="clearSigBtn"
-                                class="px-4 py-1.5 rounded-full border border-[var(--line)] bg-white text-sm font-bold text-gray-600 hover:bg-gray-100 transition">
+                                class="px-4 py-2 rounded-full border border-[var(--line)] bg-white text-sm sm:text-base font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
                                 清除重簽
                             </button>
                         </div>
-                        <p class="text-sm text-gray-500">請於下方框內以手指或滑鼠簽寫家長姓名：</p>
+                        <p class="text-base sm:text-lg text-gray-600">請於下方框內以手指或滑鼠簽寫家長姓名：</p>
                         <div class="border-2 border-dashed border-[var(--line)] rounded-2xl overflow-hidden bg-white">
-                            <canvas id="signatureCanvas" class="sig-pad w-full h-44 block"></canvas>
+                            <canvas id="signatureCanvas" class="sig-pad w-full h-48 sm:h-52 block"></canvas>
                         </div>
                         <label class="flex items-start gap-3 pt-2 cursor-pointer select-none">
-                            <input type="checkbox" id="confirmReadCheck" class="mt-1.5 w-5 h-5 accent-[var(--accent)]">
-                            <span class="text-base md:text-lg text-gray-700">
+                            <input type="checkbox" id="confirmReadCheck" class="mt-1.5 w-6 h-6 accent-[var(--accent)] shrink-0">
+                            <span class="text-lg sm:text-xl text-gray-700 leading-relaxed">
                                 本人已詳閱上述各項同意書說明，並確認以上勾選結果皆為真實意願；若重複填寫相同座號與學生姓名，將自動覆蓋更新為最新紀錄。
                             </span>
                         </label>
@@ -1393,6 +1409,13 @@
             return { ...item, questions: legacyQs };
         }
 
+        function getOptionActiveClass(optText) {
+            const t = String(optText || '').trim();
+            if (t === '是' || t === '同意' || t === '✔ 同意' || t.startsWith('同意')) return 'active-agree';
+            if (t === '否' || t === '不同意' || t === '✖ 不同意' || t.startsWith('不同意')) return 'active-disagree';
+            return 'active-choice';
+        }
+
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
@@ -1427,15 +1450,15 @@
 
                     if (q.type === 'agree_disagree') {
                         qHtmlParts.push(`
-                            <div class="space-y-2.5 pt-2">
-                                <div class="font-bold text-gray-800 text-base md:text-lg">${escapeHtml(q.label)}${reqBadge}</div>
+                            <div class="bg-[var(--surface-soft)] border border-[var(--line)]/50 rounded-2xl p-4 sm:p-5 space-y-3">
+                                <div class="font-bold text-gray-800 text-lg sm:text-xl">${escapeHtml(q.label)}${reqBadge}</div>
                                 <div class="grid grid-cols-2 gap-3">
                                     <button type="button" data-q-agree="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-val="agree"
-                                        class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${qVal === 'agree' ? 'active-agree' : ''}">
+                                        class="choice-btn py-3.5 px-3 sm:px-4 rounded-2xl text-xl sm:text-2xl min-h-[58px] flex items-center justify-center gap-2 ${qVal === 'agree' ? 'active-agree' : ''}">
                                         <span>✔</span> 同意
                                     </button>
                                     <button type="button" data-q-agree="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-val="disagree"
-                                        class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${qVal === 'disagree' ? 'active-disagree' : ''}">
+                                        class="choice-btn py-3.5 px-3 sm:px-4 rounded-2xl text-xl sm:text-2xl min-h-[58px] flex items-center justify-center gap-2 ${qVal === 'disagree' ? 'active-disagree' : ''}">
                                         <span>✖</span> 不同意
                                     </button>
                                 </div>
@@ -1445,9 +1468,9 @@
                             skipTriggered = true;
                             qHtmlParts.push(`
                                 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                    <span class="text-sm font-bold text-amber-800">已選擇「不同意」，無須回答後續問題，可直接前往簽名區送出。</span>
+                                    <span class="text-base sm:text-lg font-bold text-amber-800">已選擇「不同意」，無須回答後續問題，可直接前往簽名區送出。</span>
                                     <button type="button" data-jump-sig
-                                        class="px-4 py-1.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold hover:bg-[var(--accent-dark)] transition shrink-0">
+                                        class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-base font-bold hover:bg-[var(--accent-dark)] transition shrink-0">
                                         前往簽名區 ↓
                                     </button>
                                 </div>
@@ -1456,15 +1479,13 @@
                     } else if (q.type === 'choice') {
                         const opts = String(q.options || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
                         qHtmlParts.push(`
-                            <div class="bg-[var(--surface-soft)] rounded-2xl p-4 space-y-2.5">
-                                <div class="font-bold text-gray-800 text-base">${escapeHtml(q.label)}${reqBadge}</div>
-                                <div class="flex flex-wrap gap-2">
+                            <div class="bg-[var(--surface-soft)] border border-[var(--line)]/50 rounded-2xl p-4 sm:p-5 space-y-3">
+                                <div class="font-bold text-gray-800 text-lg sm:text-xl">${escapeHtml(q.label)}${reqBadge}</div>
+                                <div class="grid grid-cols-2 gap-3">
                                     ${opts.map(opt => `
                                         <button type="button" data-q-choice="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}" data-opt="${escapeHtml(opt)}"
-                                            class="px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
-                                                qVal === opt
-                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                                            class="choice-btn py-3.5 px-3 sm:px-4 rounded-2xl text-xl sm:text-2xl min-h-[58px] flex items-center justify-center text-center ${
+                                                qVal === opt ? getOptionActiveClass(opt) : ''
                                             }">${escapeHtml(opt)}</button>
                                     `).join('')}
                                 </div>
@@ -1472,28 +1493,28 @@
                         `);
                     } else {
                         qHtmlParts.push(`
-                            <div class="bg-[var(--surface-soft)] rounded-2xl p-4 space-y-2">
-                                <div class="font-bold text-gray-800 text-base">${escapeHtml(q.label)}${reqBadge}</div>
+                            <div class="bg-[var(--surface-soft)] border border-[var(--line)]/50 rounded-2xl p-4 sm:p-5 space-y-3">
+                                <div class="font-bold text-gray-800 text-lg sm:text-xl">${escapeHtml(q.label)}${reqBadge}</div>
                                 <input type="text" data-q-text="${escapeHtml(item.id)}" data-q-id="${escapeHtml(q.id)}"
                                     value="${escapeHtml(qVal)}" placeholder="請填寫回答"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:border-[var(--accent)] outline-none text-base">
+                                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-lg sm:text-xl min-h-[58px]">
                             </div>
                         `);
                     }
                 });
 
                 const card = document.createElement('div');
-                card.className = 'bg-white border-2 border-gray-100 rounded-3xl p-6 md:p-7 shadow-sm space-y-4';
+                card.className = 'bg-white border-2 border-gray-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-sm space-y-4';
                 card.innerHTML = `
-                    <div class="space-y-2">
-                        <h3 class="text-xl md:text-2xl font-bold text-gray-800">${escapeHtml(item.title)}</h3>
-                        <div class="text-base md:text-lg text-gray-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.description)}</div>
+                    <div class="space-y-2.5">
+                        <h3 class="text-2xl sm:text-[1.65rem] font-bold text-gray-800 leading-snug">${escapeHtml(item.title)}</h3>
+                        <div class="text-lg sm:text-xl text-gray-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.description)}</div>
                     </div>
-                    ${qHtmlParts.length > 0 ? `<div class="space-y-3 pt-1">${qHtmlParts.join('')}</div>` : ''}
+                    ${qHtmlParts.length > 0 ? `<div class="space-y-3.5 pt-1">${qHtmlParts.join('')}</div>` : ''}
                     <div>
                         <input type="text" data-note-item="${escapeHtml(item.id)}" value="${escapeHtml(current.note)}"
                             placeholder="補充說明或備註（選填）"
-                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-[#f9fafb] focus:bg-white focus:border-[var(--accent)] outline-none text-base">
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-[#f9fafb] focus:bg-white focus:border-[var(--accent)] outline-none text-lg">
                     </div>
                 `;
                 container.appendChild(card);
@@ -1521,11 +1542,8 @@
                     const siblings = container.querySelectorAll(`button[data-q-choice="${CSS.escape(itemId)}"][data-q-id="${CSS.escape(qId)}"]`);
                     siblings.forEach(b => {
                         const active = b.dataset.opt === opt;
-                        b.className = `px-4 py-2 rounded-xl border-2 text-sm font-bold transition ${
-                            active
-                                ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                                : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
-                        }`;
+                        const activeCls = active ? getOptionActiveClass(opt) : '';
+                        b.className = `choice-btn py-3.5 px-3 sm:px-4 rounded-2xl text-xl sm:text-2xl min-h-[58px] flex items-center justify-center text-center ${activeCls}`;
                     });
                 };
             });
