@@ -675,7 +675,7 @@
         import { getAuth, onAuthStateChanged, signOut,
                  signInWithEmailAndPassword,
                  GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, query, orderBy, onSnapshot,
+        import { getFirestore, collection, doc, query, orderBy, where, onSnapshot,
                  addDoc, deleteDoc, setDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const $ = id => document.getElementById(id);
@@ -858,7 +858,9 @@
             if (!isAdmin) return;
             if (hasFirebase) {
                 const snap = await getDocs(coll);
-                const ids = snap.docs.map(d => d.id);
+                const ids = snap.docs
+                    .filter(d => d.data()?.recordType !== 'archive_chunk')
+                    .map(d => d.id);
                 for (let i = 0; i < ids.length; i += 500) {
                     const batch = writeBatch(db);
                     ids.slice(i, i + 500).forEach(id => batch.delete(doc(db, COLL_PATH, id)));
@@ -883,12 +885,10 @@
             }
         }
 
-        /* ---------- 封存紀錄存取層（使用 config 集合分塊儲存，相容既有 Firestore 權限規則） ---------- */
-        const ARCHIVES_INDEX_DOC = ["config", "consentArchivesIndex"];
-
+        /* ---------- 封存紀錄存取層（索引存於 config/consentMain，圖檔分塊存於 consent_submissions） ---------- */
         async function createArchiveBatch(archiveName, studentImages, cfg) {
             const id = 'arch_' + Date.now();
-            const CHUNK_SIZE = 6;
+            const CHUNK_SIZE = 4;
             const chunkCount = Math.ceil(studentImages.length / CHUNK_SIZE);
             const meta = {
                 id,
@@ -903,11 +903,17 @@
             if (hasFirebase) {
                 for (let c = 0; c < chunkCount; c++) {
                     const chunkStudents = studentImages.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
-                    await setDoc(doc(db, "config", `archive_${id}_${c}`), { students: chunkStudents });
+                    // 不放 timestampMs，讓家長端的 orderBy('timestampMs') 監聽自動略過封存圖檔
+                    await addDoc(coll, {
+                        recordType: 'archive_chunk',
+                        archiveId: id,
+                        chunkIndex: c,
+                        students: chunkStudents
+                    });
                 }
                 const existing = await fetchArchiveList();
                 const nextList = [meta, ...existing];
-                await setDoc(doc(db, ...ARCHIVES_INDEX_DOC), { list: nextList });
+                await setDoc(settingsRef, { archivesIndex: nextList }, { merge: true });
                 return id;
             } else {
                 let list = [];
@@ -920,15 +926,8 @@
 
         async function fetchArchiveList() {
             if (hasFirebase) {
-                try {
-                    const snap = await getDocs(collection(db, "config"));
-                    const idxDoc = snap.docs.find(d => d.id === "consentArchivesIndex");
-                    const list = idxDoc?.data()?.list || [];
-                    return [...list].sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-                } catch (err) {
-                    console.warn('fetchArchiveList error:', err);
-                    return [];
-                }
+                const list = settings?.archivesIndex || [];
+                return [...list].sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
             } else {
                 try { return JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]'); } catch { return []; }
             }
@@ -936,16 +935,13 @@
 
         async function fetchArchiveStudents(archMeta) {
             const archiveId = typeof archMeta === 'string' ? archMeta : archMeta.id;
-            const chunkCount = typeof archMeta === 'object' ? (archMeta.chunkCount || 1) : 1;
             if (hasFirebase) {
-                const snap = await getDocs(collection(db, "config"));
+                const snap = await getDocs(query(coll, where('archiveId', '==', archiveId)));
+                const chunks = snap.docs.map(d => d.data()).sort((a, b) => (a.chunkIndex || 0) - (b.chunkIndex || 0));
                 const allStudents = [];
-                for (let c = 0; c < chunkCount; c++) {
-                    const chunkDoc = snap.docs.find(d => d.id === `archive_${archiveId}_${c}`);
-                    if (chunkDoc?.data()?.students) {
-                        allStudents.push(...chunkDoc.data().students);
-                    }
-                }
+                chunks.forEach(ch => {
+                    if (Array.isArray(ch.students)) allStudents.push(...ch.students);
+                });
                 return allStudents.sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
             } else {
                 try {
@@ -958,14 +954,16 @@
 
         async function deleteArchiveBatch(archMeta) {
             const archiveId = typeof archMeta === 'string' ? archMeta : archMeta.id;
-            const chunkCount = typeof archMeta === 'object' ? (archMeta.chunkCount || 1) : 1;
             if (hasFirebase) {
-                for (let c = 0; c < chunkCount; c++) {
-                    await deleteDoc(doc(db, "config", `archive_${archiveId}_${c}`)).catch(() => {});
+                const snap = await getDocs(query(coll, where('archiveId', '==', archiveId)));
+                for (let i = 0; i < snap.docs.length; i += 400) {
+                    const batch = writeBatch(db);
+                    snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                    await batch.commit();
                 }
                 const existing = await fetchArchiveList();
                 const nextList = existing.filter(a => a.id !== archiveId);
-                await setDoc(doc(db, ...ARCHIVES_INDEX_DOC), { list: nextList });
+                await setDoc(settingsRef, { archivesIndex: nextList }, { merge: true });
             } else {
                 try {
                     const list = JSON.parse(localStorage.getItem(LOCAL_ARCHIVES_KEY) || '[]').filter(a => a.id !== archiveId);
@@ -1282,6 +1280,7 @@
         function getUniqueSubmissions(rawRecords) {
             const map = new Map();
             rawRecords.forEach(item => {
+                if (item.recordType === 'archive_chunk') return;
                 const key = `${String(item.seatNo || '').trim()}_${String(item.studentName || '').trim()}`;
                 map.set(key, item);
             });
