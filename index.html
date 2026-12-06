@@ -124,11 +124,16 @@
             --header-btn-bg: rgba(255, 255, 255, 0.8);
         }
         * { box-sizing: border-box; }
+        html {
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+        }
         body {
             font-family: 'Iansui', system-ui, sans-serif;
             font-size: 18px;
             margin: 0;
             min-height: 100vh;
+            overflow-x: hidden;
             background-color: var(--bg);
             background-image: var(--bg-pattern);
             background-attachment: fixed;
@@ -444,13 +449,13 @@
                         <div class="border-2 border-dashed border-[var(--line)] rounded-2xl overflow-hidden bg-white">
                             <canvas id="signatureCanvas" class="sig-pad w-full h-48 sm:h-52 block"></canvas>
                         </div>
-                        <label class="flex items-start gap-3 pt-2 cursor-pointer select-none">
-                            <input type="checkbox" id="confirmReadCheck" class="mt-1.5 w-6 h-6 accent-[var(--accent)] shrink-0">
+                        <label class="flex items-center justify-center gap-3 pt-2 cursor-pointer select-none text-center">
+                            <input type="checkbox" id="confirmReadCheck" class="w-6 h-6 accent-[var(--accent)] shrink-0">
                             <span class="text-lg sm:text-xl text-gray-700 leading-relaxed">
                                 本人已詳閱上述同意書之說明，並確認以上勾選結果無誤！
                             </span>
                         </label>
-                        <p class="text-base sm:text-lg text-gray-500 pl-9">💡若重複填寫相同座號與學生姓名，將自動覆蓋最新紀錄。</p>
+                        <p class="text-base sm:text-lg text-gray-500 text-center">💡若重複填寫相同座號與學生姓名，將自動覆蓋最新紀錄。</p>
                     </div>
 
                     <!-- 提交按鈕 -->
