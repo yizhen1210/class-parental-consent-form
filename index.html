@@ -1460,8 +1460,11 @@
             }[s]));
         }
 
-        function getOrderedAnswerEntries(sub, cfg) {
+        function getOrderedAnswerEntries(sub, cfg, filterItemId = null) {
             const answersObj = sub?.answers || {};
+            if (filterItemId) {
+                return answersObj[filterItemId] ? [answersObj[filterItemId]] : [];
+            }
             const cnNums = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
             const getTitleOrder = (title) => {
                 const t = String(title || '').trim();
@@ -1738,11 +1741,16 @@
                             <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
                             ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>` : ''}
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                             <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
                                 class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition"
                                 title="複製此同意書的獨立填寫連結">
                                 🔗 複製專屬連結
+                            </button>
+                            <button type="button" data-archive-item="${escapeHtml(item.id)}" data-archive-item-title="${escapeHtml(item.title)}"
+                                class="text-xs px-3 py-1.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition"
+                                title="僅封存此同意書的所有學生明細圖檔">
+                                📦 封存此項目
                             </button>
                             ${isUnchecked ? `
                                 <button type="button" data-remove-stats-card="${escapeHtml(item.id)}" data-remove-stats-title="${escapeHtml(item.title)}"
@@ -1752,6 +1760,23 @@
                                 </button>
                             ` : ''}
                         </div>
+                    </div>
+                `;
+
+                const itemSubs = uniqueList.filter(sub => Boolean(sub.answers?.[item.id]));
+                const itemStudentsHtml = `
+                    <div class="pt-3 border-t border-gray-200/80 space-y-2">
+                        <div class="text-xs font-bold text-gray-500">已繳交名單（${itemSubs.length} 人，點擊可檢視此份同意書明細）：</div>
+                        ${itemSubs.length > 0
+                            ? `<div class="flex flex-wrap gap-1.5">
+                                ${itemSubs.map(sub => `
+                                    <button type="button" data-item-student="${escapeHtml(item.id)}" data-seat-key="${escapeHtml(`${String(sub.seatNo || '').trim()}_${String(sub.studentName || '').trim()}`)}"
+                                        class="px-3 py-1 rounded-full bg-white border border-gray-200 hover:border-[var(--accent)] hover:text-[var(--accent)] text-sm font-bold text-gray-700 transition">
+                                        ${escapeHtml(String(sub.seatNo).padStart(2, '0'))} ${escapeHtml(sub.studentName)}
+                                    </button>
+                                `).join('')}
+                               </div>`
+                            : `<p class="text-xs text-gray-400">尚無學生繳交此份同意書</p>`}
                     </div>
                 `;
 
@@ -1785,6 +1810,7 @@
                                 </div>
                             `).join('')}
                         </div>
+                        ${itemStudentsHtml}
                     `;
                     if (hasFollowUp) {
                         card.querySelectorAll('[data-followup-opt]').forEach(box => {
@@ -1839,6 +1865,7 @@
                     ${disagreeNames.length > 0
                         ? `<p class="text-sm text-[var(--danger)]">不同意名單：${escapeHtml(disagreeNames.join('、'))}</p>`
                         : `<p class="text-sm text-gray-400">目前無人勾選不同意</p>`}
+                    ${itemStudentsHtml}
                 `;
                 if (hasFollowUp) {
                     const agreeBox = card.querySelector('[data-followup-agree]');
@@ -1861,6 +1888,33 @@
                     } catch {
                         window.showAlert(`專屬獨立連結：\n${shareText}`);
                     }
+                };
+            });
+
+            statsContainer.querySelectorAll('[data-item-student]').forEach(btn => {
+                btn.onclick = () => {
+                    const itemId = btn.dataset.itemStudent;
+                    const seatKey = btn.dataset.seatKey;
+                    const foundSub = uniqueList.find(s => `${String(s.seatNo || '').trim()}_${String(s.studentName || '').trim()}` === seatKey);
+                    if (foundSub) openDetailModal(foundSub, itemId);
+                };
+            });
+
+            statsContainer.querySelectorAll('[data-archive-item]').forEach(btn => {
+                btn.onclick = () => {
+                    const itemId = btn.dataset.archiveItem;
+                    const itemTitle = btn.dataset.archiveItemTitle;
+                    const itemSubs = uniqueList.filter(sub => Boolean(sub.answers?.[itemId]));
+                    if (itemSubs.length === 0) {
+                        window.showAlert(`「${itemTitle}」目前尚無學生紀錄可供封存！`);
+                        return;
+                    }
+                    archiveTargetItemId = itemId;
+                    const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+                    $('archiveTargetCount').textContent = itemSubs.length;
+                    $('archiveNameInput').value = `${itemTitle} (${today})`;
+                    $('archiveNameModal').style.display = 'flex';
+                    setTimeout(() => $('archiveNameInput').focus(), 50);
                 };
             });
 
@@ -2276,10 +2330,7 @@
             }
 
             const cfg = getActiveSettings();
-            const { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
-            if (isSingleMakeUp && formItems[0]) {
-                document.title = `${titleText}同意書填報區｜${formItems[0].title}`;
-            }
+            const { items: formItems } = getFormItemsToRender(cfg);
             for (const rawItem of formItems) {
                 const item = normalizeConsentItem(rawItem);
                 const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
@@ -2377,8 +2428,11 @@
         };
 
         /* ---------- 學生明細單 Modal 與匯出 ---------- */
-        function openDetailModal(sub) {
+        let currentDetailFilterItemId = null;
+
+        function openDetailModal(sub, filterItemId = null) {
             currentDetailRecord = sub;
+            currentDetailFilterItemId = filterItemId;
             const cfg = getActiveSettings();
             $('receiptClassTitle').textContent = `${cfg.year}${cfg.className} 家長同意書回執明細`;
             $('receiptStudentTitle').textContent = `${String(sub.seatNo).padStart(2, '0')} 號 ${sub.studentName}`;
@@ -2386,7 +2440,7 @@
 
             const list = $('receiptItemsList');
             list.innerHTML = '';
-            const entries = getOrderedAnswerEntries(sub, cfg);
+            const entries = getOrderedAnswerEntries(sub, cfg, filterItemId);
             entries.forEach(ans => {
                 const hasChoice = ans.choice === 'agree' || ans.choice === 'disagree';
                 const isAgree = ans.choice === 'agree';
@@ -2562,7 +2616,7 @@
             return lines.length ? lines : [''];
         }
 
-        async function renderReceiptCanvas(sub, cfg) {
+        async function renderReceiptCanvas(sub, cfg, filterItemId = null) {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready.catch(() => {});
             }
@@ -2584,7 +2638,7 @@
 
             const measureCanvas = document.createElement('canvas');
             const mCtx = measureCanvas.getContext('2d');
-            const entries = getOrderedAnswerEntries(sub, cfg);
+            const entries = getOrderedAnswerEntries(sub, cfg, filterItemId);
 
             // 預先計算各項目高度
             const pillW = 88;
@@ -2775,7 +2829,7 @@
             btn.disabled = true;
             btn.textContent = '產生圖檔中...';
             try {
-                const canvas = await renderReceiptCanvas(currentDetailRecord, getActiveSettings());
+                const canvas = await renderReceiptCanvas(currentDetailRecord, getActiveSettings(), currentDetailFilterItemId);
                 const link = document.createElement('a');
                 link.href = canvas.toDataURL('image/png');
                 link.download = `${currentDetailRecord.seatNo}號_${currentDetailRecord.studentName}_同意書明細.png`;
@@ -2793,6 +2847,7 @@
         let currentArchiveDetailMeta = null;
         let currentArchiveStudents = [];
         let currentPreviewStudent = null;
+        let archiveTargetItemId = null;
 
         $('archiveAllBtn').onclick = () => {
             const uniqueList = getUniqueSubmissions(records);
@@ -2800,6 +2855,7 @@
                 window.showAlert('目前尚無已提交的學生紀錄可供封存！');
                 return;
             }
+            archiveTargetItemId = null;
             const cfg = getActiveSettings();
             const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
             $('archiveTargetCount').textContent = uniqueList.length;
@@ -2808,7 +2864,7 @@
             setTimeout(() => $('archiveNameInput').focus(), 50);
         };
 
-        $('cancelArchiveBtn').onclick = () => { $('archiveNameModal').style.display = 'none'; };
+        $('cancelArchiveBtn').onclick = () => { $('archiveNameModal').style.display = 'none'; archiveTargetItemId = null; };
 
         $('confirmArchiveBtn').onclick = async () => {
             const archiveName = $('archiveNameInput').value.trim();
@@ -2816,8 +2872,11 @@
                 window.showAlert('請輸入要顯示於封存區的同意書名稱！');
                 return;
             }
-            const uniqueList = getUniqueSubmissions(records);
-            if (uniqueList.length === 0) return;
+            const allUnique = getUniqueSubmissions(records);
+            const targetSubs = archiveTargetItemId
+                ? allUnique.filter(sub => Boolean(sub.answers?.[archiveTargetItemId]))
+                : allUnique;
+            if (targetSubs.length === 0) return;
 
             const btn = $('confirmArchiveBtn');
             btn.disabled = true;
@@ -2825,8 +2884,8 @@
             try {
                 const cfg = getActiveSettings();
                 const studentImages = [];
-                for (const sub of uniqueList) {
-                    const canvas = await renderReceiptCanvas(sub, cfg);
+                for (const sub of targetSubs) {
+                    const canvas = await renderReceiptCanvas(sub, cfg, archiveTargetItemId);
                     // 使用 WebP 兼顧高畫質與輕量化儲存空間
                     let dataUrl = canvas.toDataURL('image/webp', 0.88);
                     if (!dataUrl.startsWith('data:image/webp')) {
