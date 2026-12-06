@@ -40,6 +40,12 @@
             --line: #d4c3b3;
             --danger: #c05640;
             --success: #3c7a57;
+            --success-bg: #e6f5ef;
+            --choice-hover: var(--accent);
+            --choice-hover-bg: var(--accent-soft);
+            --choice-active-bg: var(--accent-soft);
+            --choice-active-border: var(--accent);
+            --choice-active-text: var(--accent);
             --header-btn-bg: rgba(255, 255, 255, 0.7);
         }
         [data-theme="halloween"] {
@@ -59,6 +65,12 @@
             --line: #e4c5b2;
             --danger: #b91c1c;
             --success: #2f7d5b;
+            --success-bg: #e6f5ef;
+            --choice-hover: var(--accent);
+            --choice-hover-bg: var(--accent-soft);
+            --choice-active-bg: var(--accent-soft);
+            --choice-active-border: var(--accent);
+            --choice-active-text: var(--accent);
             --header-btn-bg: rgba(255, 250, 243, 0.92);
         }
         [data-theme="christmas"] {
@@ -78,6 +90,12 @@
             --line: #d6c5bc;
             --danger: #b92b2b;
             --success: #246a49;
+            --success-bg: #e6f5ef;
+            --choice-hover: #c58f1a;
+            --choice-hover-bg: #fffbeb;
+            --choice-active-bg: #fef3c7;
+            --choice-active-border: #c58f1a;
+            --choice-active-text: #8a5a00;
             --header-btn-bg: rgba(255, 253, 249, 0.92);
         }
         [data-theme="trip"] {
@@ -96,7 +114,13 @@
             --accent-soft: color-mix(in srgb, var(--accent) 11%, #fff);
             --line: #b8d8c8;
             --danger: #c45b43;
-            --success: #2a8a61;
+            --success: #1d6fa5;
+            --success-bg: #e6f2fa;
+            --choice-hover: #eab308;
+            --choice-hover-bg: #fefce8;
+            --choice-active-bg: #fef9c3;
+            --choice-active-border: #eab308;
+            --choice-active-text: #854d0e;
             --header-btn-bg: rgba(255, 255, 255, 0.8);
         }
         * { box-sizing: border-box; }
@@ -302,9 +326,12 @@
             touch-action: manipulation;
             transition: all 0.18s ease;
         }
-        .choice-btn:hover { border-color: var(--accent); }
+        .choice-btn:hover {
+            border-color: var(--choice-hover);
+            background: var(--choice-hover-bg);
+        }
         .choice-btn.active-agree {
-            background: #e6f5ef;
+            background: var(--success-bg);
             border-color: var(--success);
             color: var(--success);
             font-weight: 700;
@@ -316,9 +343,9 @@
             font-weight: 700;
         }
         .choice-btn.active-choice {
-            background: var(--accent-soft);
-            border-color: var(--accent);
-            color: var(--accent);
+            background: var(--choice-active-bg);
+            border-color: var(--choice-active-border);
+            color: var(--choice-active-text);
             font-weight: 700;
         }
 
@@ -2070,8 +2097,8 @@
                 const hasChoice = ans.choice === 'agree' || ans.choice === 'disagree';
                 const isAgree = ans.choice === 'agree';
                 const badgeHtml = hasChoice
-                    ? `<span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 ${
-                        isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
+                    ? `<span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0" style="${
+                        isAgree ? 'background: var(--success-bg); color: var(--success);' : 'background: #fee2e2; color: var(--danger);'
                     }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>`
                     : `<span class="receipt-badge inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-bold leading-none shrink-0 bg-gray-100 text-gray-600">已填答</span>`;
                 const subAnsHtml = Array.isArray(ans.subAnswers) && ans.subAnswers.length > 0
@@ -2224,6 +2251,7 @@
 
             const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6f4e37';
             const successColor = getComputedStyle(document.documentElement).getPropertyValue('--success').trim() || '#3c7a57';
+            const successBgColor = getComputedStyle(document.documentElement).getPropertyValue('--success-bg').trim() || '#d1fae5';
             const dangerColor = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || '#c05640';
 
             let y = PAD;
@@ -2282,7 +2310,7 @@
                 const pillX = PAD + INNER_W - 18 - pillW;
                 const pillY = contentTop + (mainH - pillH) / 2;
                 drawRoundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-                ctx.fillStyle = hasChoice ? (isAgree ? '#d1fae5' : '#fee2e2') : '#e5e7eb';
+                ctx.fillStyle = hasChoice ? (isAgree ? successBgColor : '#fee2e2') : '#e5e7eb';
                 ctx.fill();
 
                 ctx.fillStyle = hasChoice ? (isAgree ? successColor : dangerColor) : '#4b5563';
