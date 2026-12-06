@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>家長各類同意書填寫</title>
+
+    <!-- PWA / 桌面圖示 -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <meta name="theme-color" content="#05798c">
+
+    <!-- 字體：芫荽體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Iansui&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* ---- 全站設計變數（沿用 base-collection.html 規範） ---- */
+        :root {
+            --bg: #e8e8e2;
+            --surface: #ffffff;
+            --text: #2e3a35;
+            --muted: #7f8a83;
+            --accent-rgb: 5, 121, 140;
+            --accent: rgb(var(--accent-rgb));
+            --focus-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+            --accent-dark: color-mix(in srgb, var(--accent) 82%, #000);
+            --accent-soft: color-mix(in srgb, var(--accent) 10%, #fff);
+            --line: #b4bab2;
+            --danger: #c4674f;
+            --success: #2a7b5c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Iansui', system-ui, sans-serif;
+            font-size: 18px;
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---- 頂部 Header 標準網格佈局 ---- */
+        header {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 8px;
+            max-width: 1100px;
+            margin: 0 auto 24px;
+            border-bottom: 2px solid var(--accent);
+            padding: 26px 20px;
+        }
+        .header-title {
+            grid-column: 2;
+            justify-self: center;
+            text-align: center;
+        }
+        .header-actions {
+            grid-column: 3;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        header h1 {
+            font-size: 1.9em;
+            margin: 0;
+            line-height: 1.3;
+            font-weight: 700;
+        }
+        .title-edit-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            transform: translateY(-2px);
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            padding: 0;
+            margin-left: 4px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+            outline: none;
+        }
+        .title-edit-btn:hover { background: var(--accent); color: #fff; }
+
+        #loginBtn, #logoutBtn {
+            background: transparent;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-family: inherit;
+            font-size: 1em;
+            white-space: nowrap;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        #loginBtn { color: var(--accent); border: 2px solid var(--accent); }
+        #loginBtn:hover { background: var(--accent); color: #fff; }
+        #logoutBtn { color: var(--danger); border: 2px solid var(--danger); }
+        #logoutBtn:hover { background: var(--danger); color: #fff; }
+
+        @media (max-width: 680px) {
+            header { padding: 18px 14px; margin-bottom: 16px; }
+            header h1 { font-size: 1.35em; }
+            .title-edit-btn { width: 32px; height: 32px; font-size: 16px; }
+            #loginBtn, #logoutBtn { padding: 6px 13px; font-size: 0.85em; }
+        }
+
+        /* ---- 載入 gate：首次資料到齊前隱藏會變動的內容 ---- */
+        body:not(.ready) [data-gated] { visibility: hidden; }
+
+        /* ---- 彈窗 base ---- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(3px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-content {
+            background: var(--surface);
+            border: 3px solid var(--line);
+            padding: 32px 36px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.35);
+            width: min(520px, 94vw);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title { font-size: 1.35em; font-weight: 700; margin: 0 0 18px; }
+        .modal-input, .modal-content input[type="password"], .modal-content input[type="text"], .modal-content input[type="number"], .modal-content textarea {
+            display: block;
+            width: 100%;
+            margin: 0 0 16px;
+            padding: 11px 16px;
+            border: 2px solid var(--line);
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1em;
+            outline: none;
+            background: var(--surface);
+            color: var(--text);
+        }
+        .modal-input:focus, .modal-content input:focus, .modal-content textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px 2px var(--focus-glow);
+        }
+        .modal-hint { display: none; margin: -8px 0 14px; font-size: 0.9em; color: var(--danger); }
+        .modal-actions { display: flex; justify-content: center; gap: 14px; margin-top: 8px; }
+        .modal-actions button {
+            padding: 10px 28px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1.05em;
+            border: 2px solid var(--accent);
+            transition: all 0.15s;
+        }
+        .btn-ok { background: var(--accent); color: #fff; }
+        .btn-ok:hover { background: var(--accent-dark); }
+        .btn-cancel { background: #f2f8f9; color: var(--accent); }
+        .btn-cancel:hover { background: var(--accent); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger) !important; }
+        .btn-danger:hover { opacity: 0.9; }
+
+        .admin-only.hidden { display: none !important; }
+        .hidden { display: none !important; }
+
+        /* ---- 同意/不同意選擇按鈕 ---- */
+        .choice-btn {
+            border: 2px solid var(--line);
+            background: #f9fafb;
+            color: var(--text);
+            transition: all 0.18s ease;
+        }
+        .choice-btn:hover { border-color: var(--accent); }
+        .choice-btn.active-agree {
+            background: #e6f5ef;
+            border-color: var(--success);
+            color: var(--success);
+            font-weight: 700;
+        }
+        .choice-btn.active-disagree {
+            background: #fdf0ed;
+            border-color: var(--danger);
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        /* ---- 簽名畫布 ---- */
+        .sig-pad {
+            touch-action: none;
+            cursor: crosshair;
+            background: #fcfcfb;
+        }
+    </style>
+</head>
+<body>
+    <!-- ====== 頂部 Header ====== -->
+    <header>
+        <div class="header-title" data-gated>
+            <h1>
+                <span id="headerTitleText">114 學年度 608 班</span>
+                <button id="editClassBtn" class="title-edit-btn admin-only hidden" title="修改標題與班級設定" aria-label="修改標題與班級設定">✏️</button>
+                <span class="block sm:inline mt-1 sm:mt-0">各類同意書</span>
+            </h1>
+        </div>
+        <div class="header-actions">
+            <button id="loginBtn">老師登入</button>
+            <button id="logoutBtn" class="admin-only hidden">登出</button>
+        </div>
+    </header>
+
+    <!-- ====== 主內容容器 ====== -->
+    <div class="max-w-[1080px] mx-auto px-4 pb-16" data-gated>
+        <!-- 老師端分頁切換 -->
+        <div id="adminTabs" class="admin-only hidden flex bg-white rounded-t-[2rem] border-b border-gray-200 overflow-hidden shadow-sm">
+            <button id="tabFormBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]">
+                家長填寫表單
+            </button>
+            <button id="tabStatsBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-gray-500 hover:bg-gray-50">
+                回收統計與名單 (<span id="tabCountBadge">0</span>)
+            </button>
+            <button id="tabManageBtn" class="flex-1 py-4 text-xl font-bold transition-colors text-gray-500 hover:bg-gray-50">
+                同意書項目設定
+            </button>
+        </div>
+
+        <!-- 主卡片 -->
+        <main id="content" class="bg-white rounded-[2rem] shadow-lg border border-black/5 overflow-hidden">
+            <!-- 1. 家長填寫區 -->
+            <section id="parentFormSection" class="p-6 md:p-10 space-y-8">
+                <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/20 rounded-2xl p-5 text-center">
+                    <p id="formNoticeText" class="text-lg md:text-xl font-bold text-[var(--accent)]">
+                        ※ 請家長詳閱以下各類同意書內容並逐項勾選，填寫完成後請於下方簽名提交
+                    </p>
+                </div>
+
+                <form id="consentForm" class="space-y-8">
+                    <!-- 學生與家長基本資料 -->
+                    <div class="bg-[#f8f9f7] border border-[var(--line)]/50 rounded-3xl p-6 md:p-8 space-y-4">
+                        <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
+                            <span>👤</span> 學生與家長基本資料
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-600 mb-1">學生座號 <span class="text-[var(--danger)]">*</span></label>
+                                <input type="number" id="seatNoInput" min="1" max="99" placeholder="例：5" required
+                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-600 mb-1">學生姓名 <span class="text-[var(--danger)]">*</span></label>
+                                <input type="text" id="studentNameInput" placeholder="請輸入學生姓名" required
+                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-600 mb-1">家長姓名 <span class="text-[var(--danger)]">*</span></label>
+                                <input type="text" id="parentNameInput" placeholder="請輸入家長姓名" required
+                                    class="w-full p-3.5 rounded-xl border-2 border-[var(--line)]/60 bg-white focus:border-[var(--accent)] outline-none text-xl">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 動態生成的各類同意書項目 -->
+                    <div id="consentItemsContainer" class="space-y-6"></div>
+
+                    <!-- 家長電子簽名與確認 -->
+                    <div class="bg-[#f8f9f7] border border-[var(--line)]/50 rounded-3xl p-6 md:p-8 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-[var(--accent)] flex items-center gap-2">
+                                <span>✍️</span> 家長簽名確認 <span class="text-[var(--danger)] text-lg">*</span>
+                            </h2>
+                            <button type="button" id="clearSigBtn"
+                                class="px-4 py-1.5 rounded-full border border-[var(--line)] bg-white text-sm font-bold text-gray-600 hover:bg-gray-100 transition">
+                                清除重簽
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-500">請於下方框內以手指或滑鼠簽寫家長姓名：</p>
+                        <div class="border-2 border-dashed border-[var(--line)] rounded-2xl overflow-hidden bg-white">
+                            <canvas id="signatureCanvas" class="sig-pad w-full h-44 block"></canvas>
+                        </div>
+                        <label class="flex items-start gap-3 pt-2 cursor-pointer select-none">
+                            <input type="checkbox" id="confirmReadCheck" class="mt-1.5 w-5 h-5 accent-[var(--accent)]">
+                            <span class="text-base md:text-lg text-gray-700">
+                                本人已詳閱上述各項同意書說明，並確認以上勾選結果皆為真實意願；若重複填寫相同座號與學生姓名，將自動覆蓋更新為最新紀錄。
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- 提交按鈕 -->
+                    <div class="text-center pt-2">
+                        <button type="submit" id="submitFormBtn"
+                            class="w-full md:w-auto px-14 py-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white text-2xl font-bold shadow-md transition transform hover:scale-[1.02] active:scale-[0.98]">
+                            提交各類同意書
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 2. 老師端：統計結果與回收名單 -->
+            <section id="adminArea" class="admin-only hidden p-6 md:p-10 space-y-10">
+                <div id="statsPanel" class="hidden space-y-10">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-gray-200">
+                        <div>
+                            <h2 class="text-2xl md:text-3xl font-bold text-[var(--accent)]">📊 各類同意書回收統計</h2>
+                            <p id="statsSummarySub" class="text-gray-500 mt-1">即時彙整家長填寫結果</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="bg-[var(--accent-soft)] text-[var(--accent)] px-5 py-2.5 rounded-full font-bold text-lg">
+                                已回收：<span id="submittedCountText">0</span> 份
+                            </div>
+                            <button type="button" id="exportCsvBtn"
+                                class="px-4 py-2.5 rounded-full border-2 border-[var(--accent)] text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition">
+                                匯出 CSV 總表
+                            </button>
+                            <button type="button" id="clearAllBtn"
+                                class="px-4 py-2.5 rounded-full border-2 border-[var(--danger)] text-[var(--danger)] font-bold hover:bg-[var(--danger)] hover:text-white transition">
+                                清除全部紀錄
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 各項目同意/不同意統計卡片 -->
+                    <div id="statsCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+                    <!-- 已提交學生名單 -->
+                    <div class="pt-6 border-t border-gray-200">
+                        <h3 class="text-2xl font-bold text-gray-700 mb-4">
+                            已提交名單 <span class="text-base font-normal text-gray-400">（點擊學生可檢視明細單、簽名與列印）</span>
+                        </h3>
+                        <div id="submissionsListContainer" class="flex flex-wrap gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- 3. 老師端：同意書項目設定 -->
+                <div id="managePanel" class="hidden space-y-8">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-5 border-b border-gray-200">
+                        <div>
+                            <h2 class="text-2xl md:text-3xl font-bold text-[var(--accent)]">📝 管理同意書項目</h2>
+                            <p class="text-gray-500 mt-1">老師可自訂、新增或刪除要給家長簽署的同意書項目，儲存後即時同步</p>
+                        </div>
+                        <button type="button" id="addConsentItemBtn"
+                            class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition">
+                            ＋ 新增同意書項目
+                        </button>
+                    </div>
+
+                    <div id="manageItemsList" class="space-y-4"></div>
+
+                    <div class="text-center pt-4">
+                        <button type="button" id="saveManageItemsBtn"
+                            class="px-10 py-3.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white text-xl font-bold shadow transition">
+                            儲存項目設定
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ====== 學生同意書明細單 Modal（含 html2canvas 截圖匯出） ====== -->
+    <div id="detailModal" class="modal-overlay">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-gray-200 flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="overflow-y-auto flex-1">
+                <div id="receiptContent" class="bg-white p-6 md:p-8 space-y-6">
+                    <div class="border-b-2 border-dashed border-gray-300 pb-4 flex justify-between items-start">
+                        <div class="text-left">
+                            <p id="receiptClassTitle" class="text-sm font-bold text-[var(--accent)]"></p>
+                            <h3 id="receiptStudentTitle" class="text-2xl font-bold text-gray-800 mt-1"></h3>
+                            <p id="receiptMetaText" class="text-sm text-gray-500 mt-1"></p>
+                        </div>
+                        <button data-html2canvas-ignore="true" id="closeDetailX" class="text-gray-400 hover:text-gray-700 text-3xl leading-none">&times;</button>
+                    </div>
+
+                    <div id="receiptItemsList" class="space-y-4 text-left"></div>
+
+                    <div class="border-t-2 border-dashed border-gray-300 pt-4 text-left">
+                        <p class="text-sm font-bold text-gray-500 mb-2">家長電子簽名：</p>
+                        <div class="border border-gray-200 rounded-xl p-2 bg-[#fcfcfb] inline-block">
+                            <img id="receiptSigImg" alt="家長簽名" class="max-h-28 object-contain" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-gray-100 border-t border-gray-200 flex flex-wrap gap-3">
+                <button type="button" id="deleteSingleBtn"
+                    class="flex-1 py-2.5 px-4 rounded-xl bg-red-50 border border-red-200 text-[var(--danger)] font-bold hover:bg-red-100 transition">
+                    刪除此筆
+                </button>
+                <button type="button" id="saveReceiptImgBtn"
+                    class="flex-1 py-2.5 px-4 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold hover:bg-gray-50 transition">
+                    下載明細圖檔
+                </button>
+                <button type="button" id="closeDetailBtn"
+                    class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 標題與班級設定 Modal ====== -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-content text-left">
+            <p class="modal-title text-center">標題與班級設定</p>
+            <label class="block text-sm font-bold text-gray-600 mb-1">學年度（例：114 學年度）</label>
+            <input type="text" id="settingYearInput" placeholder="114 學年度">
+            <label class="block text-sm font-bold text-gray-600 mb-1">班級名稱（例：608 班）</label>
+            <input type="text" id="settingClassInput" placeholder="608 班">
+            <label class="block text-sm font-bold text-gray-600 mb-1">全班應繳人數（選填，用於計算回收率）</label>
+            <input type="number" id="settingTotalStudentsInput" min="1" placeholder="例：28">
+            <label class="block text-sm font-bold text-gray-600 mb-1">表單上方提醒文字</label>
+            <textarea id="settingNoticeInput" rows="2" placeholder="請家長詳閱以下各類同意書內容並逐項勾選..."></textarea>
+            <div class="modal-actions">
+                <button type="button" id="cancelSettingsBtn" class="btn-cancel">取消</button>
+                <button type="button" id="saveSettingsBtn" class="btn-ok">儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 密碼彈窗（登入模式 A 使用） ====== -->
+    <div id="inputModal" class="modal-overlay">
+        <div class="modal-content">
+            <p class="modal-title">老師登入</p>
+            <p id="localModeHint" class="hidden text-sm text-gray-500 mb-3">目前為本地預覽模式，預設測試密碼為 <code class="bg-gray-100 px-2 py-0.5 rounded">1217</code></p>
+            <input type="password" id="passInput" placeholder="請輸入密碼" autocomplete="off">
+            <p id="imeHint" class="modal-hint">偵測到中文輸入法，密碼請切換為英數</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
+                <button type="button" class="btn-ok" onclick="checkPass()">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 通用提示框（取代原生 alert） ====== -->
+    <div id="alertModal" class="modal-overlay">
+        <div class="modal-content">
+            <p class="modal-title" id="alertMsg"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ok" onclick="closeAlert()">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== 確認彈窗（取代原生 confirm） ====== -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal-content">
+            <p class="modal-title" id="confirmMsg"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="confirmNo">取消</button>
+                <button type="button" class="btn-danger" id="confirmYes">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        /* =========================================================
+           架構基礎：base-collection.html（流水帳型 Collection + 設定文件）
+           支援 Firebase Firestore（正式環境）與 localStorage（未填 config 時本地預覽）
+           ========================================================= */
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut,
+                 signInWithEmailAndPassword,
+                 GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, query, orderBy, onSnapshot,
+                 addDoc, deleteDoc, setDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const $ = id => document.getElementById(id);
+
+        /* ========== 業務設定（請依實際專案填入） ========== */
+        const firebaseConfig = {
+            apiKey: "", authDomain: "", projectId: "",
+            storageBucket: "", messagingSenderId: "", appId: ""
+        };
+        const COLL_PATH = "consent_submissions";       // 流水帳集合名（每位家長提交一筆 document）
+        const ORDER_FIELD = "timestampMs";             // 排序欄位
+        const ORDER_DIR = "asc";                       // asc=舊到新（利於同座號姓名去重保留最新）
+        const SETTINGS_PATH = ["config", "consentMain"]; // 單一設定文件（標題、班級、同意書項目）
+
+        // 登入模式：'A'=共用帳號只輸密碼；'B'=綁 1 個 Google 帳號；'C'=綁 2 個 Google 帳號
+        const LOGIN_MODE = 'A';
+        const SHARED_EMAIL = "owner@example.com";
+        const ALLOWED_EMAILS = ["one@gmail.com", "two@gmail.com"];
+        const LOCAL_PREVIEW_PASS = "1217"; // 僅供未設定 Firebase 時本地測試使用
+        /* ================================================ */
+
+        const DEFAULT_SETTINGS = {
+            year: "114 學年度",
+            className: "608 班",
+            totalStudents: "",
+            notice: "※ 請家長詳閱以下各類同意書內容並逐項勾選，填寫完成後請於下方簽名提交",
+            items: [
+                {
+                    id: "field_trip",
+                    title: "一、戶外教育／校外教學活動同意書",
+                    description: "為拓展學生學習視野，本學期擬舉辦班級戶外教育活動，活動期間由導師及隨行人員全程照護，並依法投保團體平安保險。請問您是否同意貴子弟參加？"
+                },
+                {
+                    id: "portrait_rights",
+                    title: "二、學生肖像權使用授權同意書",
+                    description: "同意校方及導師於課堂學習、校內活動及成果發表期間拍攝學生照片或影片，並僅限於班級聯絡、校內展示及非營利教育紀錄使用。"
+                },
+                {
+                    id: "emergency_medical",
+                    title: "三、緊急傷病聯繫與就醫授權同意書",
+                    description: "若學生於在校期間發生突發疾病或意外受傷，除立即通知家長外，同意由學校護理人員及師長依緊急應變程序先行護送就醫。"
+                },
+                {
+                    id: "digital_contact",
+                    title: "四、班級數位聯繫平台與親師溝通同意書",
+                    description: "同意導師透過班級電子聯絡管道（如班網、官方群組或通知單系統）發送班級事務公告與重要提醒。"
+                }
+            ]
+        };
+
+        const hasFirebase = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+        let app = null, auth = null, db = null, coll = null, settingsRef = null;
+
+        if (hasFirebase) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            coll = collection(db, COLL_PATH);
+            settingsRef = doc(db, ...SETTINGS_PATH);
+        }
+
+        let isAdmin = false, editorReady = false, settingsArrived = false, recordsArrived = false, gateSettingsFailed = false;
+        let errored = false;
+        let records = [];
+        let settings = null;
+        let unsubscribeRecords = null;
+        let activeTab = 'form';
+        let currentDetailRecord = null;
+        let editableItemsDraft = [];
+        let formChoices = {};
+
+        function showLoadError() {
+            if (!document.getElementById('loadError')) {
+                const d = document.createElement('div');
+                d.id = 'loadError';
+                d.textContent = '載入失敗，請重新整理頁面';
+                d.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;padding:10px 18px;border-radius:10px;z-index:2000;font-size:0.95em';
+                document.body.appendChild(d);
+            }
+        }
+
+        /* ---------- 載入 gate ---------- */
+        let readyTimer = setTimeout(markReady, 8000);
+        function markReady() { clearTimeout(readyTimer); document.body.classList.add("ready"); }
+        function gateCheck() { if (recordsArrived && (settingsArrived || gateSettingsFailed)) markReady(); }
+        function maybeLoadEditor() { if (isAdmin && settingsArrived && !editorReady) loadEditor(settings); }
+
+        /* ---------- 通用資料層（流水帳型 + 設定文件） ---------- */
+        const LOCAL_RECORDS_KEY = 'parentConsentRecordsLocal';
+        const LOCAL_SETTINGS_KEY = 'parentConsentSettingsLocal';
+
+        function getLocalRecords() {
+            try { return JSON.parse(localStorage.getItem(LOCAL_RECORDS_KEY) || '[]'); } catch { return []; }
+        }
+        function setLocalRecords(list) {
+            try { localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(list)); } catch {}
+        }
+        function getLocalSettings() {
+            try {
+                const raw = localStorage.getItem(LOCAL_SETTINGS_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch { return null; }
+        }
+        function setLocalSettings(obj) {
+            try { localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(obj)); } catch {}
+        }
+
+        // 家長端公開提交（不需 isAdmin，與 base-collection 的管理員流水帳不同，家長填寫為公開送出）
+        async function submitParentRecord(obj) {
+            const payload = {
+                ...obj,
+                timestamp: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }),
+                [ORDER_FIELD]: Date.now()
+            };
+            if (hasFirebase) {
+                return addDoc(coll, payload);
+            } else {
+                const list = getLocalRecords();
+                list.push({ id: 'local_' + Date.now(), ...payload });
+                setLocalRecords(list);
+                records = list;
+                renderPublic(records, settings, { error: false });
+            }
+        }
+
+        async function deleteRecord(id) {
+            if (!isAdmin) return;
+            if (hasFirebase) {
+                return deleteDoc(doc(db, COLL_PATH, id));
+            } else {
+                const list = getLocalRecords().filter(r => r.id !== id);
+                setLocalRecords(list);
+                records = list;
+                renderPublic(records, settings, { error: false });
+            }
+        }
+
+        async function clearAll() {
+            if (!isAdmin) return;
+            if (hasFirebase) {
+                const snap = await getDocs(coll);
+                const ids = snap.docs.map(d => d.id);
+                for (let i = 0; i < ids.length; i += 500) {
+                    const batch = writeBatch(db);
+                    ids.slice(i, i + 500).forEach(id => batch.delete(doc(db, COLL_PATH, id)));
+                    await batch.commit();
+                }
+            } else {
+                setLocalRecords([]);
+                records = [];
+                renderPublic(records, settings, { error: false });
+            }
+        }
+
+        async function saveSettings(obj) {
+            if (!isAdmin) return;
+            if (hasFirebase) {
+                return setDoc(settingsRef, obj, { merge: true });
+            } else {
+                const merged = { ...(getLocalSettings() || DEFAULT_SETTINGS), ...obj };
+                setLocalSettings(merged);
+                settings = merged;
+                renderPublic(records, settings, { error: false });
+            }
+        }
+
+        /* ---------- 資料監聽初始化 ---------- */
+        function startRecordsListener() {
+            if (!hasFirebase || unsubscribeRecords) return;
+            unsubscribeRecords = onSnapshot(query(coll, orderBy(ORDER_FIELD, ORDER_DIR)), snap => {
+                records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                recordsArrived = true;
+                renderPublic(records, settings, { error: errored });
+                gateCheck();
+            }, err => {
+                console.warn(err);
+                recordsArrived = true;
+                errored = true;
+                renderPublic(records, settings, { error: true });
+                showLoadError();
+                gateCheck();
+            });
+        }
+
+        function stopRecordsListener() {
+            if (unsubscribeRecords) {
+                unsubscribeRecords();
+                unsubscribeRecords = null;
+            }
+            if (hasFirebase) {
+                records = [];
+                renderPublic(records, settings, { error: errored });
+            }
+        }
+
+        if (hasFirebase) {
+            // 未登入時不監聽 consent_submissions，避免觸發權限錯誤並保護學生個資
+            recordsArrived = true;
+
+            onSnapshot(settingsRef, snap => {
+                settings = snap.exists() ? snap.data() : null;
+                settingsArrived = true;
+                renderPublic(records, settings, { error: errored });
+                maybeLoadEditor();
+                gateCheck();
+            }, err => {
+                console.warn(err);
+                gateSettingsFailed = true;
+                errored = true;
+                renderPublic(records, settings, { error: true });
+                showLoadError();
+                gateCheck();
+            });
+        } else {
+            // 本地預覽模式
+            records = getLocalRecords();
+            settings = getLocalSettings() || JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+            recordsArrived = true;
+            settingsArrived = true;
+            renderPublic(records, settings, { error: false });
+            gateCheck();
+        }
+
+        /* ---------- 授權判斷 ---------- */
+        function isAuthorized(user) {
+            if (!user) return false;
+            if (LOGIN_MODE === 'A') return user.email === SHARED_EMAIL;
+            if (LOGIN_MODE === 'B') return user.email === ALLOWED_EMAILS[0];
+            if (LOGIN_MODE === 'C') return ALLOWED_EMAILS.slice(0, 2).includes(user.email);
+            return false;
+        }
+
+        function applyAdminUI(loggedIn) {
+            isAdmin = loggedIn;
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+            $('loginBtn').classList.toggle('hidden', isAdmin);
+            if (!isAdmin) {
+                stopRecordsListener();
+                switchTab('form');
+            } else {
+                startRecordsListener();
+                maybeLoadEditor();
+            }
+        }
+
+        if (hasFirebase) {
+            onAuthStateChanged(auth, user => {
+                applyAdminUI(isAuthorized(user));
+            });
+        }
+
+        /* ---------- 通用彈窗 ---------- */
+        window.showAlert = (msg) => { $('alertMsg').textContent = msg; $('alertModal').style.display = 'flex'; };
+        window.closeAlert = () => { $('alertModal').style.display = 'none'; };
+
+        function askConfirm(msg) {
+            return new Promise(res => {
+                const m = $('confirmModal'), yes = $('confirmYes'), no = $('confirmNo');
+                $('confirmMsg').textContent = msg;
+                m.style.display = 'flex';
+                const done = val => { m.style.display = 'none'; yes.onclick = null; no.onclick = null; res(val); };
+                yes.onclick = () => done(true);
+                no.onclick = () => done(false);
+            });
+        }
+
+        /* ---------- 登入 / 登出 ---------- */
+        $('loginBtn').onclick = () => {
+            if (!hasFirebase || LOGIN_MODE === 'A') {
+                window.openLogin();
+            } else {
+                signInWithPopup(auth, new GoogleAuthProvider()).catch(() => window.showAlert("登入失敗"));
+            }
+        };
+        $('logoutBtn').onclick = () => {
+            if (hasFirebase) signOut(auth);
+            else applyAdminUI(false);
+        };
+
+        window.openLogin = () => {
+            $('passInput').value = '';
+            $('imeHint').style.display = 'none';
+            $('localModeHint').classList.toggle('hidden', hasFirebase);
+            $('inputModal').style.display = 'flex';
+            setTimeout(() => $('passInput').focus(), 50);
+        };
+        window.closeModal = () => {
+            $('inputModal').style.display = 'none';
+            $('passInput').value = '';
+            $('imeHint').style.display = 'none';
+        };
+        window.checkPass = async () => {
+            const pw = $('passInput').value;
+            if (!pw) { window.showAlert('請輸入密碼'); return; }
+            if (!hasFirebase) {
+                if (pw === LOCAL_PREVIEW_PASS) {
+                    window.closeModal();
+                    applyAdminUI(true);
+                    switchTab('stats');
+                } else {
+                    window.showAlert("密碼錯誤");
+                    $('passInput').value = '';
+                    $('passInput').focus();
+                }
+                return;
+            }
+            try {
+                await signInWithEmailAndPassword(auth, SHARED_EMAIL, pw);
+                window.closeModal();
+                switchTab('stats');
+            } catch {
+                window.showAlert("密碼錯誤");
+                $('passInput').value = '';
+                $('passInput').focus();
+            }
+        };
+
+        const checkIME = () => { $('imeHint').style.display = /[^ -~]/.test($('passInput').value) ? 'block' : 'none'; };
+        $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) window.checkPass(); });
+        $('passInput').addEventListener('compositionstart', () => { $('imeHint').style.display = 'block'; });
+        $('passInput').addEventListener('input', e => { if (!e.isComposing) checkIME(); });
+        $('passInput').addEventListener('compositionend', checkIME);
+
+        /* ---------- 分頁切換 ---------- */
+        function switchTab(tab) {
+            activeTab = tab;
+            const isForm = tab === 'form';
+            const isStats = tab === 'stats';
+            const isManage = tab === 'manage';
+
+            $('parentFormSection').classList.toggle('hidden', !isForm);
+            $('adminArea').classList.toggle('hidden', isForm || !isAdmin);
+            $('statsPanel').classList.toggle('hidden', !isStats);
+            $('managePanel').classList.toggle('hidden', !isManage);
+
+            const setTabStyle = (btn, active) => {
+                btn.className = `flex-1 py-4 text-lg md:text-xl font-bold transition-colors ${
+                    active
+                        ? 'text-[var(--accent)] border-b-4 border-[var(--accent)] bg-[var(--accent-soft)]'
+                        : 'text-gray-500 hover:bg-gray-50'
+                }`;
+            };
+            setTabStyle($('tabFormBtn'), isForm);
+            setTabStyle($('tabStatsBtn'), isStats);
+            setTabStyle($('tabManageBtn'), isManage);
+        }
+
+        $('tabFormBtn').onclick = () => switchTab('form');
+        $('tabStatsBtn').onclick = () => switchTab('stats');
+        $('tabManageBtn').onclick = () => {
+            const activeSettings = getActiveSettings();
+            editableItemsDraft = JSON.parse(JSON.stringify(activeSettings.items || []));
+            renderManageItems();
+            switchTab('manage');
+        };
+
+        /* ---------- 簽名板邏輯 ---------- */
+        const sigCanvas = $('signatureCanvas');
+        const sigCtx = sigCanvas.getContext('2d');
+        let isDrawing = false, hasSigned = false;
+
+        function resizeSignatureCanvas() {
+            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+            const rect = sigCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const prevData = hasSigned ? sigCanvas.toDataURL() : null;
+            sigCanvas.width = rect.width * ratio;
+            sigCanvas.height = rect.height * ratio;
+            sigCtx.scale(ratio, ratio);
+            sigCtx.lineWidth = 3;
+            sigCtx.lineCap = 'round';
+            sigCtx.lineJoin = 'round';
+            sigCtx.strokeStyle = '#1f2937';
+            if (prevData) {
+                const img = new Image();
+                img.onload = () => sigCtx.drawImage(img, 0, 0, rect.width, rect.height);
+                img.src = prevData;
+            }
+        }
+        window.addEventListener('resize', resizeSignatureCanvas);
+        setTimeout(resizeSignatureCanvas, 100);
+
+        function getPointerPos(e) {
+            const rect = sigCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+        function startDraw(e) {
+            isDrawing = true;
+            hasSigned = true;
+            const pos = getPointerPos(e);
+            sigCtx.beginPath();
+            sigCtx.moveTo(pos.x, pos.y);
+        }
+        function moveDraw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            sigCtx.lineTo(pos.x, pos.y);
+            sigCtx.stroke();
+        }
+        function endDraw() { isDrawing = false; }
+
+        sigCanvas.addEventListener('mousedown', startDraw);
+        sigCanvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        sigCanvas.addEventListener('touchstart', startDraw, { passive: true });
+        sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+        sigCanvas.addEventListener('touchend', endDraw);
+
+        function clearSignature() {
+            const rect = sigCanvas.getBoundingClientRect();
+            sigCtx.clearRect(0, 0, rect.width || sigCanvas.width, rect.height || sigCanvas.height);
+            hasSigned = false;
+        }
+        $('clearSigBtn').onclick = clearSignature;
+
+        /* ---------- 工具函式 ---------- */
+        function getActiveSettings() {
+            return {
+                year: settings?.year ?? DEFAULT_SETTINGS.year,
+                className: settings?.className ?? DEFAULT_SETTINGS.className,
+                totalStudents: settings?.totalStudents ?? DEFAULT_SETTINGS.totalStudents,
+                notice: settings?.notice ?? DEFAULT_SETTINGS.notice,
+                items: (settings?.items && settings.items.length > 0) ? settings.items : DEFAULT_SETTINGS.items
+            };
+        }
+
+        // 去重邏輯（比照簿本需求調查：同一「座號 + 學生姓名」保留最新一筆）
+        function getUniqueSubmissions(rawRecords) {
+            const map = new Map();
+            rawRecords.forEach(item => {
+                const key = `${String(item.seatNo || '').trim()}_${String(item.studentName || '').trim()}`;
+                map.set(key, item);
+            });
+            return Array.from(map.values()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        /* ========== 業務邏輯：renderPublic & loadEditor ========== */
+        function renderPublic(rawRecords, currentSettings, status) {
+            const cfg = getActiveSettings();
+            const titleText = `${cfg.year} ${cfg.className}`.trim();
+            $('headerTitleText').textContent = titleText;
+            document.title = `${titleText} 各類同意書`;
+            $('formNoticeText').textContent = cfg.notice;
+
+            // 1. 重繪家長填寫區的同意書項目（保留使用者目前已勾選的暫存狀態）
+            const container = $('consentItemsContainer');
+            container.innerHTML = '';
+            cfg.items.forEach((item, idx) => {
+                if (!formChoices[item.id]) {
+                    formChoices[item.id] = { choice: '', note: '' };
+                }
+                const current = formChoices[item.id];
+                const card = document.createElement('div');
+                card.className = 'bg-white border-2 border-gray-100 rounded-3xl p-6 md:p-7 shadow-sm space-y-4';
+                card.innerHTML = `
+                    <div class="space-y-2">
+                        <h3 class="text-xl md:text-2xl font-bold text-gray-800">${escapeHtml(item.title)}</h3>
+                        <p class="text-base md:text-lg text-gray-600 leading-relaxed">${escapeHtml(item.description)}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button type="button" data-item="${escapeHtml(item.id)}" data-val="agree"
+                            class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${current.choice === 'agree' ? 'active-agree' : ''}">
+                            <span>✔</span> 同意
+                        </button>
+                        <button type="button" data-item="${escapeHtml(item.id)}" data-val="disagree"
+                            class="choice-btn py-3.5 px-4 rounded-2xl text-xl flex items-center justify-center gap-2 ${current.choice === 'disagree' ? 'active-disagree' : ''}">
+                            <span>✖</span> 不同意
+                        </button>
+                    </div>
+                    <div>
+                        <input type="text" data-note-item="${escapeHtml(item.id)}" value="${escapeHtml(current.note)}"
+                            placeholder="補充說明或備註（選填）"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-[#f9fafb] focus:bg-white focus:border-[var(--accent)] outline-none text-base">
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            container.querySelectorAll('button[data-item]').forEach(btn => {
+                btn.onclick = () => {
+                    const itemId = btn.dataset.item;
+                    const val = btn.dataset.val;
+                    formChoices[itemId] = { ...(formChoices[itemId] || {}), choice: val };
+                    const siblingBtns = container.querySelectorAll(`button[data-item="${CSS.escape(itemId)}"]`);
+                    siblingBtns.forEach(b => {
+                        b.classList.remove('active-agree', 'active-disagree');
+                        if (b.dataset.val === val) {
+                            b.classList.add(val === 'agree' ? 'active-agree' : 'active-disagree');
+                        }
+                    });
+                };
+            });
+
+            container.querySelectorAll('input[data-note-item]').forEach(inp => {
+                inp.oninput = () => {
+                    const itemId = inp.dataset.noteItem;
+                    formChoices[itemId] = { ...(formChoices[itemId] || {}), note: inp.value };
+                };
+            });
+
+            // 2. 重繪老師端統計與名單
+            const uniqueList = getUniqueSubmissions(rawRecords || []);
+            $('tabCountBadge').textContent = uniqueList.length;
+            $('submittedCountText').textContent = uniqueList.length;
+
+            const totalStudentsNum = parseInt(cfg.totalStudents, 10);
+            if (totalStudentsNum > 0) {
+                const pct = Math.min(100, Math.round((uniqueList.length / totalStudentsNum) * 100));
+                $('statsSummarySub').textContent = `全班共 ${totalStudentsNum} 人，目前回收率 ${pct}%`;
+            } else {
+                $('statsSummarySub').textContent = '即時彙整家長填寫結果';
+            }
+
+            const statsContainer = $('statsCardsContainer');
+            statsContainer.innerHTML = '';
+            cfg.items.forEach(item => {
+                let agreeCount = 0, disagreeCount = 0;
+                const disagreeNames = [];
+                uniqueList.forEach(sub => {
+                    const ans = sub.answers?.[item.id];
+                    if (ans?.choice === 'agree') agreeCount++;
+                    else if (ans?.choice === 'disagree') {
+                        disagreeCount++;
+                        disagreeNames.push(`${sub.seatNo}號 ${sub.studentName}`);
+                    }
+                });
+                const total = agreeCount + disagreeCount;
+                const agreePct = total > 0 ? Math.round((agreeCount / total) * 100) : 0;
+
+                const card = document.createElement('div');
+                card.className = 'bg-[#f8f9f7] border border-gray-200 rounded-3xl p-6 space-y-4';
+                card.innerHTML = `
+                    <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-white rounded-2xl p-3 border border-emerald-100">
+                            <div class="text-sm text-gray-500">同意</div>
+                            <div class="text-3xl font-bold text-[var(--success)]">${agreeCount} <span class="text-sm font-normal">人</span></div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-3 border border-red-100">
+                            <div class="text-sm text-gray-500">不同意</div>
+                            <div class="text-3xl font-bold text-[var(--danger)]">${disagreeCount} <span class="text-sm font-normal">人</span></div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-[var(--success)] h-full transition-all" style="width:${agreePct}%"></div>
+                    </div>
+                    ${disagreeNames.length > 0
+                        ? `<p class="text-sm text-[var(--danger)]">不同意名單：${escapeHtml(disagreeNames.join('、'))}</p>`
+                        : `<p class="text-sm text-gray-400">目前無人勾選不同意</p>`}
+                `;
+                statsContainer.appendChild(card);
+            });
+
+            const listContainer = $('submissionsListContainer');
+            listContainer.innerHTML = '';
+            if (uniqueList.length === 0) {
+                listContainer.innerHTML = '<p class="text-gray-400 text-lg">目前尚無家長提交紀錄。</p>';
+            } else {
+                uniqueList.forEach(sub => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'bg-[#f8f9f7] hover:bg-[var(--accent-soft)] border-2 border-transparent hover:border-[var(--accent)]/40 text-gray-700 hover:text-[var(--accent)] px-5 py-3 rounded-2xl text-xl font-bold transition shadow-sm';
+                    btn.textContent = `${String(sub.seatNo).padStart(2, '0')} ${sub.studentName}（${sub.parentName}）`;
+                    btn.onclick = () => openDetailModal(sub);
+                    listContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function loadEditor(currentSettings) {
+            const cfg = getActiveSettings();
+            editableItemsDraft = JSON.parse(JSON.stringify(cfg.items));
+            editorReady = true;
+        }
+
+        /* ---------- 老師管理同意書項目 UI ---------- */
+        function renderManageItems() {
+            const list = $('manageItemsList');
+            list.innerHTML = '';
+            editableItemsDraft.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'bg-[#f8f9f7] border border-gray-200 rounded-2xl p-5 space-y-3';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-[var(--accent)]">項目 ${idx + 1}</span>
+                        <button type="button" data-del-idx="${idx}"
+                            class="text-sm px-3 py-1 rounded-full bg-red-50 text-[var(--danger)] border border-red-200 hover:bg-red-100 font-bold">
+                            刪除
+                        </button>
+                    </div>
+                    <input type="text" data-title-idx="${idx}" value="${escapeHtml(item.title)}" placeholder="同意書標題（例：一、校外教學同意書）"
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] font-bold text-lg">
+                    <textarea data-desc-idx="${idx}" rows="2" placeholder="同意書說明文字"
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-white outline-none focus:border-[var(--accent)] text-base">${escapeHtml(item.description)}</textarea>
+                `;
+                list.appendChild(row);
+            });
+
+            list.querySelectorAll('[data-title-idx]').forEach(inp => {
+                inp.oninput = () => { editableItemsDraft[inp.dataset.titleIdx].title = inp.value; };
+            });
+            list.querySelectorAll('[data-desc-idx]').forEach(ta => {
+                ta.oninput = () => { editableItemsDraft[ta.dataset.descIdx].description = ta.value; };
+            });
+            list.querySelectorAll('[data-del-idx]').forEach(btn => {
+                btn.onclick = () => {
+                    if (editableItemsDraft.length <= 1) {
+                        window.showAlert('至少需保留一項同意書項目！');
+                        return;
+                    }
+                    editableItemsDraft.splice(Number(btn.dataset.delIdx), 1);
+                    renderManageItems();
+                };
+            });
+        }
+
+        $('addConsentItemBtn').onclick = () => {
+            editableItemsDraft.push({
+                id: 'item_' + Date.now(),
+                title: `新同意書項目 ${editableItemsDraft.length + 1}`,
+                description: '請填寫此項同意書的詳細說明內容。'
+            });
+            renderManageItems();
+        };
+
+        $('saveManageItemsBtn').onclick = async () => {
+            const valid = editableItemsDraft.every(it => it.title.trim() && it.description.trim());
+            if (!valid) {
+                window.showAlert('請確認每項同意書的標題與說明皆已填寫！');
+                return;
+            }
+            try {
+                await saveSettings({ ...getActiveSettings(), items: editableItemsDraft });
+                window.showAlert('同意書項目已儲存並同步！');
+            } catch {
+                window.showAlert('儲存失敗，請檢查網路連線。');
+            }
+        };
+
+        /* ---------- 標題與班級設定 Modal ---------- */
+        $('editClassBtn').onclick = () => {
+            const cfg = getActiveSettings();
+            $('settingYearInput').value = cfg.year;
+            $('settingClassInput').value = cfg.className;
+            $('settingTotalStudentsInput').value = cfg.totalStudents || '';
+            $('settingNoticeInput').value = cfg.notice;
+            $('settingsModal').style.display = 'flex';
+        };
+        $('cancelSettingsBtn').onclick = () => { $('settingsModal').style.display = 'none'; };
+        $('saveSettingsBtn').onclick = async () => {
+            const next = {
+                ...getActiveSettings(),
+                year: $('settingYearInput').value.trim() || DEFAULT_SETTINGS.year,
+                className: $('settingClassInput').value.trim() || DEFAULT_SETTINGS.className,
+                totalStudents: $('settingTotalStudentsInput').value.trim(),
+                notice: $('settingNoticeInput').value.trim() || DEFAULT_SETTINGS.notice
+            };
+            try {
+                await saveSettings(next);
+                $('settingsModal').style.display = 'none';
+                window.showAlert('設定已儲存！');
+            } catch {
+                window.showAlert('儲存失敗，請檢查網路連線。');
+            }
+        };
+
+        /* ---------- 家長表單送出 ---------- */
+        $('consentForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const seatNo = $('seatNoInput').value.trim();
+            const studentName = $('studentNameInput').value.trim();
+            const parentName = $('parentNameInput').value.trim();
+            if (!seatNo || !studentName || !parentName) {
+                window.showAlert('請填寫學生座號、學生姓名與家長姓名！');
+                return;
+            }
+
+            const cfg = getActiveSettings();
+            for (const item of cfg.items) {
+                if (!formChoices[item.id]?.choice) {
+                    window.showAlert(`請勾選「${item.title}」的同意意願！`);
+                    return;
+                }
+            }
+            if (!hasSigned) {
+                window.showAlert('請於簽名欄簽寫家長姓名！');
+                return;
+            }
+            if (!$('confirmReadCheck').checked) {
+                window.showAlert('請勾選下方「本人已詳閱上述各項同意書說明」確認框！');
+                return;
+            }
+
+            const uniqueList = getUniqueSubmissions(records);
+            const isUpdate = uniqueList.some(sub =>
+                String(sub.seatNo).trim() === seatNo && String(sub.studentName).trim() === studentName
+            );
+
+            const answersSnapshot = {};
+            cfg.items.forEach(item => {
+                answersSnapshot[item.id] = {
+                    title: item.title,
+                    choice: formChoices[item.id].choice,
+                    note: (formChoices[item.id].note || '').trim()
+                };
+            });
+
+            const btn = $('submitFormBtn');
+            btn.disabled = true;
+            btn.textContent = '提交中...';
+            try {
+                await submitParentRecord({
+                    seatNo,
+                    studentName,
+                    parentName,
+                    answers: answersSnapshot,
+                    signatureDataUrl: sigCanvas.toDataURL('image/png')
+                });
+
+                // 重置表單
+                $('consentForm').reset();
+                formChoices = {};
+                clearSignature();
+                renderPublic(records, settings, { error: false });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.showAlert(isUpdate ? '已更新同意書繳交紀錄！' : '完成提交！感謝家長的配合。');
+            } catch (err) {
+                console.error(err);
+                window.showAlert('提交失敗，請檢查網路連線後重試。');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '提交各類同意書';
+            }
+        };
+
+        /* ---------- 學生明細單 Modal 與匯出 ---------- */
+        function openDetailModal(sub) {
+            currentDetailRecord = sub;
+            const cfg = getActiveSettings();
+            $('receiptClassTitle').textContent = `${cfg.year} ${cfg.className} 家長同意書回執明細`;
+            $('receiptStudentTitle').textContent = `${String(sub.seatNo).padStart(2, '0')} 號 ${sub.studentName}`;
+            $('receiptMetaText').textContent = `家長：${sub.parentName} ｜ 提交時間：${sub.timestamp || ''}`;
+
+            const list = $('receiptItemsList');
+            list.innerHTML = '';
+            const entries = Object.values(sub.answers || {});
+            entries.forEach(ans => {
+                const isAgree = ans.choice === 'agree';
+                const row = document.createElement('div');
+                row.className = 'p-4 rounded-2xl border border-gray-200 bg-[#f9fafb] flex flex-col gap-1';
+                row.innerHTML = `
+                    <div class="flex justify-between items-center gap-3">
+                        <span class="font-bold text-gray-800">${escapeHtml(ans.title)}</span>
+                        <span class="px-3 py-1 rounded-full text-sm font-bold shrink-0 ${
+                            isAgree ? 'bg-emerald-100 text-[var(--success)]' : 'bg-red-100 text-[var(--danger)]'
+                        }">${isAgree ? '✔ 同意' : '✖ 不同意'}</span>
+                    </div>
+                    ${ans.note ? `<p class="text-sm text-gray-500">備註：${escapeHtml(ans.note)}</p>` : ''}
+                `;
+                list.appendChild(row);
+            });
+
+            $('receiptSigImg').src = sub.signatureDataUrl || '';
+            $('detailModal').style.display = 'flex';
+        }
+
+        const closeDetailModal = () => { $('detailModal').style.display = 'none'; currentDetailRecord = null; };
+        $('closeDetailBtn').onclick = closeDetailModal;
+        $('closeDetailX').onclick = closeDetailModal;
+
+        $('deleteSingleBtn').onclick = async () => {
+            if (!currentDetailRecord) return;
+            const ok = await askConfirm(`確定要刪除「${currentDetailRecord.seatNo}號 ${currentDetailRecord.studentName}」的紀錄嗎？`);
+            if (!ok) return;
+            try {
+                await deleteRecord(currentDetailRecord.id);
+                closeDetailModal();
+                window.showAlert('已刪除該筆紀錄！');
+            } catch {
+                window.showAlert('刪除失敗，請檢查網路連線。');
+            }
+        };
+
+        $('clearAllBtn').onclick = async () => {
+            const ok = await askConfirm('確定要清除所有已提交的家長同意書紀錄嗎？此動作無法復原！');
+            if (!ok) return;
+            try {
+                await clearAll();
+                window.showAlert('已清除所有紀錄！');
+            } catch {
+                window.showAlert('清除失敗，請檢查網路連線。');
+            }
+        };
+
+        $('saveReceiptImgBtn').onclick = async () => {
+            const element = $('receiptContent');
+            if (!element || !currentDetailRecord) return;
+            if (!window.html2canvas) {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                document.body.appendChild(script);
+                await new Promise(resolve => { script.onload = resolve; });
+            }
+            try {
+                const canvas = await window.html2canvas(element, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `${currentDetailRecord.seatNo}號_${currentDetailRecord.studentName}_同意書明細.png`;
+                link.click();
+            } catch {
+                window.showAlert('匯出圖檔失敗，請重試');
+            }
+        };
+
+        $('exportCsvBtn').onclick = () => {
+            const uniqueList = getUniqueSubmissions(records);
+            if (uniqueList.length === 0) {
+                window.showAlert('目前尚無可匯出的資料！');
+                return;
+            }
+            const cfg = getActiveSettings();
+            const headers = ['座號', '學生姓名', '家長姓名', '提交時間'];
+            cfg.items.forEach(it => {
+                headers.push(it.title);
+                headers.push(`${it.title}(備註)`);
+            });
+
+            const rows = [headers];
+            uniqueList.forEach(sub => {
+                const row = [sub.seatNo, sub.studentName, sub.parentName, sub.timestamp || ''];
+                cfg.items.forEach(it => {
+                    const ans = sub.answers?.[it.id];
+                    row.push(ans?.choice === 'agree' ? '同意' : (ans?.choice === 'disagree' ? '不同意' : ''));
+                    row.push(ans?.note || '');
+                });
+                rows.push(row);
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${cfg.className}_各類同意書彙整.csv`;
+            link.click();
+        };
+    </script>
+</body>
+</html>
