@@ -487,8 +487,13 @@
 
         /* ========== 業務設定（請依實際專案填入） ========== */
         const firebaseConfig = {
-            apiKey: "", authDomain: "", projectId: "",
-            storageBucket: "", messagingSenderId: "", appId: ""
+            apiKey: "AIzaSyBdUe2UucIA0chaxcjXHxv8CH8EmXOr6cw",
+            authDomain: "class-parental-consent-form.firebaseapp.com",
+            projectId: "class-parental-consent-form",
+            storageBucket: "class-parental-consent-form.firebasestorage.app",
+            messagingSenderId: "97029640288",
+            appId: "1:97029640288:web:415b4782f71c8ef455f305",
+            measurementId: "G-1JB1TM8SPD"
         };
         const COLL_PATH = "consent_submissions";       // 流水帳集合名（每位家長提交一筆 document）
         const ORDER_FIELD = "timestampMs";             // 排序欄位
@@ -496,9 +501,9 @@
         const SETTINGS_PATH = ["config", "consentMain"]; // 單一設定文件（標題、班級、同意書項目）
 
         // 登入模式：'A'=共用帳號只輸密碼；'B'=綁 1 個 Google 帳號；'C'=綁 2 個 Google 帳號
-        const LOGIN_MODE = 'A';
+        const LOGIN_MODE = 'B';
         const SHARED_EMAIL = "owner@example.com";
-        const ALLOWED_EMAILS = ["one@gmail.com", "two@gmail.com"];
+        const ALLOWED_EMAILS = ["annychen1210@go.edu.tw", ""];
         const LOCAL_PREVIEW_PASS = "1217"; // 僅供未設定 Firebase 時本地測試使用
         /* ================================================ */
 
