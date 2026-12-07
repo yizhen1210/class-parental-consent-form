@@ -765,9 +765,9 @@
 
     <!-- ====== 通用提示框（取代原生 alert） ====== -->
     <div id="alertModal" class="modal-overlay">
-        <div class="modal-content">
-            <p class="modal-title" id="alertMsg"></p>
-            <div class="modal-actions">
+        <div class="modal-content flex flex-col items-center justify-center">
+            <p class="modal-title whitespace-pre-line leading-relaxed my-2" id="alertMsg"></p>
+            <div class="modal-actions mt-4">
                 <button type="button" class="btn-ok" onclick="closeAlert()">確定</button>
             </div>
         </div>
@@ -2586,7 +2586,7 @@
                 clearSignature();
                 renderPublic(records, settings, { error: false });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-                window.showAlert(isUpdate ? '已更新同意書繳交紀錄！' : '完成提交！感謝家長的配合。');
+                window.showAlert('完成提交！\n感謝家長撥冗填寫！');
             } catch (err) {
                 console.error(err);
                 window.showAlert('提交失敗，請檢查網路連線後重試。');
