@@ -416,6 +416,9 @@
         <main id="content" class="bg-[var(--surface)] rounded-[2rem] shadow-lg border border-black/5 overflow-hidden">
             <!-- 1. 家長填寫區 -->
             <section id="parentFormSection" class="p-4 sm:p-6 md:p-10 space-y-6 sm:space-y-8">
+                <!-- 老師端：切換檢視各份未封存同意書表單內容 -->
+                <div id="adminFormPreviewBar" class="admin-only hidden bg-[var(--surface-soft)] border border-[var(--line)]/70 rounded-2xl p-4 space-y-2.5"></div>
+
                 <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/20 rounded-2xl p-4 sm:p-5 text-center">
                     <p id="formNoticeText" class="text-lg sm:text-xl md:text-2xl font-bold text-[var(--accent)] leading-relaxed">
                         ※ 請家長詳閱以下各類同意書內容並逐項勾選，填寫完成後請於下方簽名提交
@@ -524,12 +527,12 @@
                         </div>
                     </div>
 
-                    <!-- 同意書範本與自訂項目（統一勾選發送＋點擊編輯彈窗） -->
+                    <!-- 同意書範本與自訂項目（統一勾選發布＋點擊編輯彈窗） -->
                     <div class="space-y-4">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-200">
                             <div>
-                                <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📋 同意書項目庫（勾選發送）</h2>
-                                <p class="text-sm text-gray-500 mt-1">勾選要發給家長填寫的項目；點擊「編輯」可修改名稱、說明分段與題目，自訂新增後也會加入此勾選清單</p>
+                                <h2 class="text-xl md:text-2xl font-bold text-[var(--accent)]">📋 同意書項目庫（勾選發布）</h2>
+                                <p class="text-sm text-gray-500 mt-1">勾選要發布的項目；點擊「編輯」可修改名稱、說明分段與題目，自訂新增後也會加入此勾選清單</p>
                             </div>
                             <button type="button" id="addConsentItemBtn"
                                 class="px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold transition shrink-0">
@@ -542,7 +545,7 @@
                     <div class="text-center pt-4">
                         <button type="button" id="saveManageItemsBtn"
                             class="px-10 py-3.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white text-xl font-bold shadow transition">
-                            儲存項目設定
+                            發布同意書
                         </button>
                     </div>
                 </div>
@@ -1277,6 +1280,10 @@
             setTabStyle($('tabStatsBtn'), isStats);
             setTabStyle($('tabManageBtn'), isManage);
             setTabStyle($('tabArchiveBtn'), isArchive);
+
+            if (isForm || isManage) {
+                renderPublic(records, settings, { error: false });
+            }
         }
 
         $('tabFormBtn').onclick = () => switchTab('form');
@@ -1374,18 +1381,16 @@
             });
         }
 
+        let editorSelectedTheme = localStorage.getItem('consent_theme') || 'coffee';
+
         document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', () => {
                 const key = btn.dataset.themeBtn;
+                editorSelectedTheme = key;
                 applyTheme(key);
-                if (isAdmin) {
-                    try {
-                        await saveSettings({ ...getActiveSettings(), theme: key });
-                    } catch {}
-                }
             });
         });
-        applyTheme(localStorage.getItem('consent_theme') || 'coffee');
+        applyTheme(editorSelectedTheme);
 
         /* ---------- 工具函式 ---------- */
         function getActiveSettings() {
@@ -1512,19 +1517,99 @@
             return 'active-choice';
         }
 
+        let adminPreviewItemId = null;
+
+        function getStatsItemsList(cfg, uniqueList) {
+            const activeItemIds = new Set((cfg.items || []).map(it => it.id));
+            const statsItemsList = (cfg.items || []).map(it => ({ ...it, _isUnchecked: false }));
+            const extraItemMap = new Map();
+            const addExtraItem = (itemId, fallbackTitle = '') => {
+                if (activeItemIds.has(itemId) || extraItemMap.has(itemId)) return;
+                const foundTpl = findConsentItemById(itemId, cfg);
+                extraItemMap.set(itemId, {
+                    ...(foundTpl || { id: itemId, title: fallbackTitle || itemId, description: '' }),
+                    _isUnchecked: true
+                });
+            };
+            (settings?.publishedItemIds || []).forEach(itemId => addExtraItem(itemId));
+            uniqueList.forEach(sub => {
+                Object.entries(sub.answers || {}).forEach(([itemId, ans]) => {
+                    addExtraItem(itemId, ans?.title);
+                });
+            });
+            statsItemsList.push(...extraItemMap.values());
+            return statsItemsList;
+        }
+
         /* ========== 業務邏輯：renderPublic & loadEditor ========== */
         function renderPublic(rawRecords, currentSettings, status) {
             const cfg = getActiveSettings();
-            if (cfg.theme) applyTheme(cfg.theme);
+            const uniqueList = getUniqueSubmissions(rawRecords || []);
             const titleText = `${cfg.year}${cfg.className}`.trim();
             $('headerTitleText').textContent = titleText;
             document.title = `${titleText}同意書填報區`;
             $('formNoticeText').textContent = cfg.notice;
 
-            // 1. 重繪家長填寫區的同意書項目（支援 ?item= 獨立單項連結，並保留使用者目前已勾選的暫存狀態）
+            // 1. 重繪家長填寫區的同意書項目（支援 ?item= 獨立單項連結，或老師登入後分別檢視未封存表單）
             const container = $('consentItemsContainer');
             container.innerHTML = '';
-            const { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
+            const previewBar = $('adminFormPreviewBar');
+            let { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
+
+            if (isAdmin && !isSingleMakeUp) {
+                const unarchivedItems = getStatsItemsList(cfg, uniqueList);
+                if (unarchivedItems.length > 0) {
+                    if (!adminPreviewItemId || !unarchivedItems.some(it => it.id === adminPreviewItemId)) {
+                        adminPreviewItemId = unarchivedItems[0].id;
+                    }
+                    const selectedItem = unarchivedItems.find(it => it.id === adminPreviewItemId) || unarchivedItems[0];
+                    formItems = [selectedItem];
+
+                    if (previewBar) {
+                        previewBar.classList.remove('hidden');
+                        previewBar.innerHTML = `
+                            <div class="text-sm font-bold text-[var(--accent)]">📋 目前未封存的同意書表單（點擊切換檢視各份表單內容與風格）：</div>
+                            <div class="flex flex-wrap gap-2">
+                                ${unarchivedItems.map(it => {
+                                    const active = it.id === selectedItem.id;
+                                    const tIcon = THEME_META[it.theme || settings?.itemThemes?.[it.id] || cfg.theme]?.icon || '☕';
+                                    return `
+                                        <button type="button" data-admin-preview-item="${escapeHtml(it.id)}"
+                                            class="px-3.5 py-2 rounded-xl border-2 text-sm font-bold transition ${
+                                                active
+                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-sm'
+                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                                            }">
+                                            ${tIcon} ${escapeHtml(it.title)}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `;
+                        previewBar.querySelectorAll('[data-admin-preview-item]').forEach(btn => {
+                            btn.onclick = () => {
+                                adminPreviewItemId = btn.dataset.adminPreviewItem;
+                                renderPublic(records, settings, { error: false });
+                            };
+                        });
+                    }
+                } else if (previewBar) {
+                    previewBar.classList.add('hidden');
+                }
+            } else if (previewBar) {
+                previewBar.classList.add('hidden');
+            }
+
+            // 套用對應同意書綁定的風格（編輯設定頁時保留編輯器所選風格，其餘套用當前顯示同意書的綁定風格）
+            if (isAdmin && activeTab === 'manage') {
+                applyTheme(editorSelectedTheme);
+            } else if (formItems[0]) {
+                const boundTheme = formItems[0].theme || settings?.itemThemes?.[formItems[0].id] || cfg.theme;
+                if (boundTheme) applyTheme(boundTheme);
+            } else if (cfg.theme) {
+                applyTheme(cfg.theme);
+            }
+
             if (isSingleMakeUp && formItems[0]) {
                 document.title = `${titleText}同意書填報區｜${formItems[0].title}`;
             }
@@ -1678,7 +1763,6 @@
             });
 
             // 2. 重繪老師端統計與名單
-            const uniqueList = getUniqueSubmissions(rawRecords || []);
             if ($('tabCountBadge')) $('tabCountBadge').textContent = uniqueList.length;
             if ($('submittedCountText')) $('submittedCountText').textContent = uniqueList.length;
 
@@ -1693,25 +1777,7 @@
             const statsContainer = $('statsCardsContainer');
             statsContainer.innerHTML = '';
 
-            // 合併「目前勾選項目」、「已發布但尚未移除的項目（即使目前 0 筆紀錄）」與「尚未封存的歷史紀錄項目」
-            const activeItemIds = new Set((cfg.items || []).map(it => it.id));
-            const statsItemsList = (cfg.items || []).map(it => ({ ...it, _isUnchecked: false }));
-            const extraItemMap = new Map();
-            const addExtraItem = (itemId, fallbackTitle = '') => {
-                if (activeItemIds.has(itemId) || extraItemMap.has(itemId)) return;
-                const foundTpl = findConsentItemById(itemId, cfg);
-                extraItemMap.set(itemId, {
-                    ...(foundTpl || { id: itemId, title: fallbackTitle || itemId, description: '' }),
-                    _isUnchecked: true
-                });
-            };
-            (settings?.publishedItemIds || []).forEach(itemId => addExtraItem(itemId));
-            uniqueList.forEach(sub => {
-                Object.entries(sub.answers || {}).forEach(([itemId, ans]) => {
-                    addExtraItem(itemId, ans?.title);
-                });
-            });
-            statsItemsList.push(...extraItemMap.values());
+            const statsItemsList = getStatsItemsList(cfg, uniqueList);
 
             statsItemsList.forEach(rawItem => {
                 const item = normalizeConsentItem(rawItem);
@@ -1868,10 +1934,10 @@
                     const itemId = btn.dataset.copyItemLink;
                     const itemTitle = btn.dataset.copyItemTitle;
                     const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(itemId)}`;
-                    const shareText = `${url}\n📋 ${itemTitle}\n請家長線上填寫並完成電子簽名送出。`;
+                    const shareText = `${url}\n${itemTitle}`;
                     try {
                         await navigator.clipboard.writeText(shareText);
-                        window.showAlert(`已複製「${itemTitle}」專屬連結與說明文字！`);
+                        window.showAlert(`已複製「${itemTitle}」專屬連結！`);
                     } catch {
                         window.showAlert(`專屬獨立連結：\n${shareText}`);
                     }
@@ -2188,7 +2254,7 @@
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-gray-200/70">
                         <span class="text-xs font-bold ${checked ? 'text-[var(--accent)]' : 'text-gray-400'}">
-                            ${checked ? '✔ 已勾選發送' : '未勾選'}
+                            ${checked ? '✔ 已勾選發布' : '未勾選'}
                         </span>
                         <div class="flex items-center gap-2">
                             ${tpl._isCustom ? `
@@ -2238,28 +2304,37 @@
         async function persistManageSelection(silentSuccess = false) {
             const fixedEnabled = FIXED_TEMPLATES
                 .filter(tpl => selectedTemplateIds.has(tpl.id))
-                .map(tpl => JSON.parse(JSON.stringify(templateDraftMap[tpl.id] || tpl)));
+                .map(tpl => ({ ...JSON.parse(JSON.stringify(templateDraftMap[tpl.id] || tpl)), theme: editorSelectedTheme }));
             const customEnabled = customTemplatesList
                 .filter(ct => selectedTemplateIds.has(ct.id))
-                .map(ct => JSON.parse(JSON.stringify(ct)));
+                .map(ct => ({ ...JSON.parse(JSON.stringify(ct)), theme: editorSelectedTheme }));
             const mergedItems = [...fixedEnabled, ...customEnabled];
             if (mergedItems.length === 0) {
-                if (!silentSuccess) window.showAlert('請至少勾選一項要發給家長的同意書！');
+                if (!silentSuccess) window.showAlert('請至少勾選一項要發布的同意書！');
                 return;
             }
             try {
                 const prevPublished = Array.isArray(settings?.publishedItemIds) ? settings.publishedItemIds : [];
                 const nextPublishedIds = Array.from(new Set([...prevPublished, ...mergedItems.map(it => it.id)]));
+                const nextItemThemes = { ...(settings?.itemThemes || {}) };
+                mergedItems.forEach(it => {
+                    nextItemThemes[it.id] = editorSelectedTheme;
+                    if (templateDraftMap[it.id]) templateDraftMap[it.id].theme = editorSelectedTheme;
+                });
+                customTemplatesList.forEach(ct => {
+                    if (selectedTemplateIds.has(ct.id)) ct.theme = editorSelectedTheme;
+                });
                 await saveSettings({
                     ...getActiveSettings(),
                     items: mergedItems,
                     publishedItemIds: nextPublishedIds,
+                    itemThemes: nextItemThemes,
                     templateEdits: templateDraftMap,
                     customTemplates: customTemplatesList
                 });
-                if (!silentSuccess) window.showAlert('同意書項目與設定已儲存並同步！');
+                if (!silentSuccess) window.showAlert('同意書已發布並同步！');
             } catch {
-                window.showAlert('儲存失敗，請檢查網路連線。');
+                window.showAlert('發布失敗，請檢查網路連線。');
             }
         }
 
