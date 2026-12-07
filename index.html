@@ -275,8 +275,16 @@
             #loginBtn, #logoutBtn { padding: 6px 16px; font-size: 0.9em; }
         }
 
-        /* ---- 載入 gate：首次資料到齊前隱藏會變動的內容 ---- */
-        body:not(.ready) [data-gated] { visibility: hidden; }
+        /* ---- 載入 gate：首次資料到齊前以純白畫面顯示，避免風格閃爍 ---- */
+        body:not(.ready) {
+            background: #ffffff !important;
+            background-image: none !important;
+            transition: none !important;
+        }
+        body:not(.ready) header,
+        body:not(.ready) [data-gated] {
+            visibility: hidden;
+        }
 
         /* ---- 彈窗 base ---- */
         .modal-overlay {
@@ -1791,7 +1799,9 @@
                         <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>` : ''}
+                                ${isUnchecked
+                                    ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>`
+                                    : `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-bold">已發布</span>`}
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 ml-auto shrink-0">
                                 <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
