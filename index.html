@@ -2475,7 +2475,7 @@
                 const block = document.createElement('div');
                 block.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 space-y-3';
                 block.innerHTML = `
-                    <div class="font-bold text-gray-800 text-base">選擇「${escapeHtml(firstChoiceLabel)}」的學生名單（共 ${filteredSubs.length} 人）</div>
+                    <div class="font-bold text-gray-800 text-lg sm:text-xl">選擇「${escapeHtml(firstChoiceLabel)}」的學生名單（共 ${filteredSubs.length} 人）</div>
                     <div class="flex flex-wrap gap-2">
                         ${filteredSubs.map(sub => `
                             <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 text-base font-bold text-gray-800 shadow-sm">
