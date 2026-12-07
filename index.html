@@ -402,7 +402,7 @@
                 家長填寫表單
             </button>
             <button id="tabStatsBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-gray-500 hover:bg-gray-50">
-                回收統計與名單 (<span id="tabCountBadge">0</span>)
+                回收統計與名單
             </button>
             <button id="tabManageBtn" class="flex-1 min-w-[120px] py-4 px-2 text-base md:text-lg font-bold transition-colors text-gray-500 hover:bg-gray-50">
                 同意書與風格設定
@@ -493,13 +493,6 @@
                             <p id="statsSummarySub" class="text-gray-500 mt-1">即時彙整家長填寫結果</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3">
-                            <div class="bg-[var(--accent-soft)] text-[var(--accent)] px-5 py-2.5 rounded-full font-bold text-lg">
-                                已回收：<span id="submittedCountText">0</span> 份
-                            </div>
-                            <button type="button" id="archiveAllBtn"
-                                class="px-4 py-2.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition shadow-sm">
-                                📦 一鍵封存
-                            </button>
                             <button type="button" id="exportCsvBtn"
                                 class="px-4 py-2.5 rounded-full border-2 border-[var(--accent)] text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition">
                                 匯出 CSV 總表
@@ -1402,7 +1395,7 @@
                 totalStudents: settings?.totalStudents ?? DEFAULT_SETTINGS.totalStudents,
                 notice: settings?.notice ?? DEFAULT_SETTINGS.notice,
                 theme: settings?.theme ?? localStorage.getItem('consent_theme') ?? 'coffee',
-                items: (settings?.items && settings.items.length > 0) ? settings.items : DEFAULT_SETTINGS.items
+                items: Array.isArray(settings?.items) ? settings.items : DEFAULT_SETTINGS.items
             };
         }
 
@@ -1686,8 +1679,8 @@
 
             // 2. 重繪老師端統計與名單
             const uniqueList = getUniqueSubmissions(rawRecords || []);
-            $('tabCountBadge').textContent = uniqueList.length;
-            $('submittedCountText').textContent = uniqueList.length;
+            if ($('tabCountBadge')) $('tabCountBadge').textContent = uniqueList.length;
+            if ($('submittedCountText')) $('submittedCountText').textContent = uniqueList.length;
 
             const totalStudentsNum = parseInt(cfg.totalStudents, 10);
             if (totalStudentsNum > 0) {
@@ -1728,29 +1721,29 @@
                 const firstQ = questions[0];
 
                 const cardHeaderHtml = `
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="space-y-1">
-                            <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
-                            ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>` : ''}
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
-                                class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition"
-                                title="複製此同意書的獨立填寫連結">
-                                🔗 複製專屬連結
-                            </button>
-                            <button type="button" data-archive-item="${escapeHtml(item.id)}" data-archive-item-title="${escapeHtml(item.title)}"
-                                class="text-xs px-3 py-1.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition"
-                                title="僅封存此同意書的所有學生明細圖檔">
-                                📦 封存此項目
-                            </button>
-                            ${isUnchecked ? `
+                    <div class="space-y-2">
+                        <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                ${isUnchecked ? `<span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">已發布 · 未封存保留中</span>` : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 ml-auto shrink-0">
+                                <button type="button" data-copy-item-link="${escapeHtml(item.id)}" data-copy-item-title="${escapeHtml(item.title)}"
+                                    class="text-xs px-3 py-1.5 rounded-full bg-white border border-[var(--accent)]/50 text-[var(--accent)] font-bold hover:bg-[var(--accent)] hover:text-white transition"
+                                    title="複製此同意書的獨立填寫連結">
+                                    🔗 複製專屬連結
+                                </button>
+                                <button type="button" data-archive-item="${escapeHtml(item.id)}" data-archive-item-title="${escapeHtml(item.title)}"
+                                    class="text-xs px-3 py-1.5 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition"
+                                    title="僅封存此同意書的所有學生明細圖檔">
+                                    📦 封存此項目
+                                </button>
                                 <button type="button" data-remove-stats-card="${escapeHtml(item.id)}" data-remove-stats-title="${escapeHtml(item.title)}"
                                     class="text-xs px-2.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-[var(--danger)] font-bold hover:bg-red-100 transition"
                                     title="從統計區移除此卡片">
                                     ✕
                                 </button>
-                            ` : ''}
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1919,8 +1912,10 @@
                     const ok = await askConfirm(`確定要從統計區移除「${itemTitle}」卡片嗎？（若已有學生填寫紀錄，須先清除紀錄才會完全消失）`);
                     if (!ok) return;
                     const nextPublished = (settings?.publishedItemIds || []).filter(id => id !== itemId);
+                    const nextActiveItems = (getActiveSettings().items || []).filter(it => it.id !== itemId);
+                    selectedTemplateIds.delete(itemId);
                     try {
-                        await saveSettings({ ...getActiveSettings(), publishedItemIds: nextPublished });
+                        await saveSettings({ ...getActiveSettings(), items: nextActiveItems, publishedItemIds: nextPublished });
                     } catch {
                         window.showAlert('移除失敗，請檢查網路連線。');
                     }
@@ -2856,20 +2851,22 @@
         let currentPreviewStudent = null;
         let archiveTargetItemId = null;
 
-        $('archiveAllBtn').onclick = () => {
-            const uniqueList = getUniqueSubmissions(records);
-            if (uniqueList.length === 0) {
-                window.showAlert('目前尚無已提交的學生紀錄可供封存！');
-                return;
-            }
-            archiveTargetItemId = null;
-            const cfg = getActiveSettings();
-            const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
-            $('archiveTargetCount').textContent = uniqueList.length;
-            $('archiveNameInput').value = `${cfg.year}${cfg.className} 同意書明細 (${today})`;
-            $('archiveNameModal').style.display = 'flex';
-            setTimeout(() => $('archiveNameInput').focus(), 50);
-        };
+        if ($('archiveAllBtn')) {
+            $('archiveAllBtn').onclick = () => {
+                const uniqueList = getUniqueSubmissions(records);
+                if (uniqueList.length === 0) {
+                    window.showAlert('目前尚無已提交的學生紀錄可供封存！');
+                    return;
+                }
+                archiveTargetItemId = null;
+                const cfg = getActiveSettings();
+                const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+                $('archiveTargetCount').textContent = uniqueList.length;
+                $('archiveNameInput').value = `${cfg.year}${cfg.className} 同意書明細 (${today})`;
+                $('archiveNameModal').style.display = 'flex';
+                setTimeout(() => $('archiveNameInput').focus(), 50);
+            };
+        }
 
         $('cancelArchiveBtn').onclick = () => { $('archiveNameModal').style.display = 'none'; archiveTargetItemId = null; };
 
