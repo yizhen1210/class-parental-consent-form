@@ -515,6 +515,9 @@
                         </div>
                     </div>
 
+                    <!-- 多項合併發布連結區 -->
+                    <div id="batchLinksContainer" class="hidden space-y-3"></div>
+
                     <!-- 各項目同意/不同意統計卡片 -->
                     <div id="statsCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
                 </div>
@@ -1444,7 +1447,16 @@
         }
 
         function getFormItemsToRender(cfg) {
-            const onlyItemId = new URLSearchParams(window.location.search).get('item');
+            const params = new URLSearchParams(window.location.search);
+            const batchId = params.get('batch');
+            if (batchId) {
+                const batch = (settings?.publishedBatches || []).find(b => b.id === batchId);
+                if (batch && Array.isArray(batch.itemIds)) {
+                    const items = batch.itemIds.map(id => findConsentItemById(id, cfg)).filter(Boolean);
+                    if (items.length > 0) return { items, isSingleMakeUp: true, batchTheme: batch.theme, batchTitle: (batch.titles || []).join('、') };
+                }
+            }
+            const onlyItemId = params.get('item');
             if (onlyItemId) {
                 const found = findConsentItemById(onlyItemId, cfg);
                 if (found) return { items: [found], isSingleMakeUp: true };
@@ -1562,7 +1574,7 @@
             const container = $('consentItemsContainer');
             container.innerHTML = '';
             const previewBar = $('adminFormPreviewBar');
-            let { items: formItems, isSingleMakeUp } = getFormItemsToRender(cfg);
+            let { items: formItems, isSingleMakeUp, batchTheme, batchTitle } = getFormItemsToRender(cfg);
 
             if (isAdmin && !isSingleMakeUp) {
                 const unarchivedItems = getStatsItemsList(cfg, uniqueList);
@@ -1611,6 +1623,8 @@
             // 套用對應同意書綁定的風格（編輯設定頁時保留編輯器所選風格，其餘套用當前顯示同意書的綁定風格）
             if (isAdmin && activeTab === 'manage') {
                 applyTheme(editorSelectedTheme);
+            } else if (batchTheme) {
+                applyTheme(batchTheme);
             } else if (formItems[0]) {
                 const boundTheme = formItems[0].theme || settings?.itemThemes?.[formItems[0].id] || cfg.theme;
                 if (boundTheme) applyTheme(boundTheme);
@@ -1618,7 +1632,9 @@
                 applyTheme(cfg.theme);
             }
 
-            if (isSingleMakeUp && formItems[0]) {
+            if (isSingleMakeUp && batchTitle) {
+                document.title = `${titleText}同意書填報區｜${batchTitle}`;
+            } else if (isSingleMakeUp && formItems[0]) {
                 document.title = `${titleText}同意書填報區｜${formItems[0].title}`;
             }
             formItems.forEach((rawItem) => {
@@ -1775,11 +1791,68 @@
             if ($('submittedCountText')) $('submittedCountText').textContent = uniqueList.length;
 
             const totalStudentsNum = parseInt(cfg.totalStudents, 10);
-            if (totalStudentsNum > 0) {
-                const pct = Math.min(100, Math.round((uniqueList.length / totalStudentsNum) * 100));
-                $('statsSummarySub').textContent = `全班共 ${totalStudentsNum} 人，目前回收率 ${pct}%`;
-            } else {
-                $('statsSummarySub').textContent = '即時彙整家長填寫結果';
+            $('statsSummarySub').textContent = '即時彙整家長填寫結果';
+
+            // 合併發布連結區（若一次勾選多項發布，提供單一合併連結供複製，下方統計仍各自獨立）
+            const batchContainer = $('batchLinksContainer');
+            const batches = Array.isArray(settings?.publishedBatches) ? settings.publishedBatches : [];
+            if (batchContainer) {
+                if (batches.length > 0) {
+                    batchContainer.classList.remove('hidden');
+                    batchContainer.innerHTML = batches.map(b => {
+                        const titleList = (b.titles || []).join('、');
+                        return `
+                            <div class="bg-[var(--accent-soft)] border border-[var(--accent)]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="space-y-0.5 text-left">
+                                    <div class="text-sm font-bold text-[var(--accent)]">📦 合併發布連結（共 ${(b.itemIds || []).length} 份通知單）</div>
+                                    <div class="text-sm text-gray-700 font-bold">${escapeHtml(titleList)}</div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" data-copy-batch-id="${escapeHtml(b.id)}" data-copy-batch-title="${escapeHtml(titleList)}"
+                                        class="text-xs px-3.5 py-2 rounded-full bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-dark)] transition">
+                                        🔗 複製合併連結
+                                    </button>
+                                    <button type="button" data-del-batch-id="${escapeHtml(b.id)}"
+                                        class="text-xs px-2.5 py-2 rounded-full bg-white border border-red-200 text-[var(--danger)] font-bold hover:bg-red-50 transition"
+                                        title="移除此合併連結">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    batchContainer.querySelectorAll('[data-copy-batch-id]').forEach(btn => {
+                        btn.onclick = async () => {
+                            const bId = btn.dataset.copyBatchId;
+                            const bTitle = btn.dataset.copyBatchTitle;
+                            const url = `${window.location.origin}${window.location.pathname}?batch=${encodeURIComponent(bId)}`;
+                            const shareText = `${url}\n${bTitle}`;
+                            try {
+                                await navigator.clipboard.writeText(shareText);
+                                window.showAlert(`已複製合併發布連結！`);
+                            } catch {
+                                window.showAlert(`合併發布連結：\n${shareText}`);
+                            }
+                        };
+                    });
+                    batchContainer.querySelectorAll('[data-del-batch-id]').forEach(btn => {
+                        btn.onclick = async () => {
+                            const bId = btn.dataset.delBatchId;
+                            const ok = await askConfirm('確定要移除此合併發布連結嗎？（不會影響下方各卡片的統計紀錄）');
+                            if (!ok) return;
+                            const nextBatches = (settings?.publishedBatches || []).filter(b => b.id !== bId);
+                            try {
+                                await saveSettings({ ...getActiveSettings(), publishedBatches: nextBatches });
+                            } catch {
+                                window.showAlert('移除失敗，請檢查網路連線。');
+                            }
+                        };
+                    });
+                } else {
+                    batchContainer.classList.add('hidden');
+                    batchContainer.innerHTML = '';
+                }
             }
 
             const statsContainer = $('statsCardsContainer');
@@ -1794,9 +1867,17 @@
                 const hasFollowUp = questions.length > 1;
                 const firstQ = questions[0];
 
+                const itemSubs = uniqueList.filter(sub => Boolean(sub.answers?.[item.id]));
+                const itemRateText = totalStudentsNum > 0
+                    ? `目前回收率 ${Math.min(100, Math.round((itemSubs.length / totalStudentsNum) * 100))}%`
+                    : `已回收 ${itemSubs.length} 份`;
+
                 const cardHeaderHtml = `
                     <div class="space-y-2">
-                        <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                        <div class="flex items-start justify-between gap-3">
+                            <h4 class="text-xl font-bold text-gray-800">${escapeHtml(item.title)}</h4>
+                            <span class="text-xs px-2.5 py-1 rounded-full bg-white border border-[var(--accent)]/40 text-[var(--accent)] font-bold shrink-0">${escapeHtml(itemRateText)}</span>
+                        </div>
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 ${isUnchecked
@@ -1823,8 +1904,6 @@
                         </div>
                     </div>
                 `;
-
-                const itemSubs = uniqueList.filter(sub => Boolean(sub.answers?.[item.id]));
                 const itemStudentsHtml = `
                     <div class="pt-3 border-t border-gray-200/80 space-y-2">
                         <div class="text-xs font-bold text-gray-500">已繳交名單（${itemSubs.length} 人，點擊可檢視此份同意書明細）：</div>
@@ -2334,10 +2413,25 @@
                 customTemplatesList.forEach(ct => {
                     if (selectedTemplateIds.has(ct.id)) ct.theme = editorSelectedTheme;
                 });
+                let nextBatches = Array.isArray(settings?.publishedBatches) ? [...settings.publishedBatches] : [];
+                if (mergedItems.length > 1) {
+                    const batchItemIds = mergedItems.map(it => it.id);
+                    const batchTitles = mergedItems.map(it => it.title);
+                    const sameKey = batchItemIds.join(',');
+                    nextBatches = nextBatches.filter(b => (b.itemIds || []).join(',') !== sameKey);
+                    nextBatches.unshift({
+                        id: 'b_' + Date.now(),
+                        itemIds: batchItemIds,
+                        titles: batchTitles,
+                        theme: editorSelectedTheme,
+                        timestampMs: Date.now()
+                    });
+                }
                 await saveSettings({
                     ...getActiveSettings(),
                     items: mergedItems,
                     publishedItemIds: nextPublishedIds,
+                    publishedBatches: nextBatches,
                     itemThemes: nextItemThemes,
                     templateEdits: templateDraftMap,
                     customTemplates: customTemplatesList
