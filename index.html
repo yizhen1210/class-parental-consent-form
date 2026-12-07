@@ -2283,11 +2283,13 @@
                 }
             }
             const fixedIds = new Set(FIXED_TEMPLATES.map(t => t.id));
+            const existingItem = editingTemplateId ? (templateDraftMap[editingTemplateId] || customTemplatesList.find(c => c.id === editingTemplateId)) : null;
             const updatedObj = {
                 id: editingTemplateId || ('custom_' + Date.now()),
                 title,
                 description,
-                questions: JSON.parse(JSON.stringify(modalQuestionsDraft))
+                questions: JSON.parse(JSON.stringify(modalQuestionsDraft)),
+                ...(existingItem?.theme ? { theme: existingItem.theme } : {})
             };
             if (editingTemplateId && fixedIds.has(editingTemplateId)) {
                 templateDraftMap[editingTemplateId] = updatedObj;
@@ -2302,7 +2304,21 @@
             }
             closeTplEditModal();
             renderManageItems();
-            await persistManageSelection(true);
+            // 永遠將範本修改寫入 Firestore/localStorage，即使尚未勾選發布也不會還原成預設內容
+            try {
+                const activeCfg = getActiveSettings();
+                const updatedActiveItems = (activeCfg.items || []).map(it =>
+                    it.id === updatedObj.id ? { ...updatedObj, theme: it.theme || updatedObj.theme || editorSelectedTheme } : it
+                );
+                await saveSettings({
+                    ...activeCfg,
+                    items: updatedActiveItems,
+                    templateEdits: templateDraftMap,
+                    customTemplates: customTemplatesList
+                });
+            } catch {
+                window.showAlert('範本修改儲存失敗，請檢查網路連線。');
+            }
         };
 
         /* ---------- 老師管理同意書項目 UI（統一勾選模式） ---------- */
