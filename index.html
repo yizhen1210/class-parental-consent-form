@@ -513,14 +513,6 @@
 
                     <!-- 各項目同意/不同意統計卡片 -->
                     <div id="statsCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
-
-                    <!-- 已提交學生名單 -->
-                    <div class="pt-6 border-t border-gray-200">
-                        <h3 class="text-2xl font-bold text-gray-700 mb-4">
-                            已提交名單 <span class="text-base font-normal text-gray-400">（點擊學生可檢視明細單、簽名與列印）</span>
-                        </h3>
-                        <div id="submissionsListContainer" class="flex flex-wrap gap-3"></div>
-                    </div>
                 </div>
 
                 <!-- 3. 老師端：同意書項目與風格設定 -->
@@ -1856,7 +1848,7 @@
                             }">
                             <div class="text-sm text-gray-500">不同意</div>
                             <div class="text-3xl font-bold text-[var(--danger)]">${disagreeSubs.length} <span class="text-sm font-normal">人</span></div>
-                            ${hasFollowUp ? `<div class="text-xs text-[var(--danger)] font-bold mt-1">點擊查看明細 🔍</div>` : ''}
+                            ${hasFollowUp ? `<div class="text-xs text-[var(--danger)] font-bold mt-1">點擊查看名單 🔍</div>` : ''}
                         </div>
                     </div>
                     <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
@@ -1884,7 +1876,7 @@
                     const shareText = `${url}\n📋 ${itemTitle}\n請家長線上填寫並完成電子簽名送出。`;
                     try {
                         await navigator.clipboard.writeText(shareText);
-                        window.showAlert(`已複製「${itemTitle}」專屬連結與說明文字！\n貼到 LINE 傳送給家長即可。`);
+                        window.showAlert(`已複製「${itemTitle}」專屬連結與說明文字！`);
                     } catch {
                         window.showAlert(`專屬獨立連結：\n${shareText}`);
                     }
@@ -1932,21 +1924,6 @@
                     }
                 };
             });
-
-            const listContainer = $('submissionsListContainer');
-            listContainer.innerHTML = '';
-            if (uniqueList.length === 0) {
-                listContainer.innerHTML = '<p class="text-gray-400 text-lg">目前尚無家長提交紀錄。</p>';
-            } else {
-                uniqueList.forEach(sub => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'bg-[var(--surface-soft)] hover:bg-[var(--accent-soft)] border-2 border-transparent hover:border-[var(--accent)]/40 text-gray-700 hover:text-[var(--accent)] px-5 py-3 rounded-2xl text-xl font-bold transition shadow-sm';
-                    btn.textContent = `${String(sub.seatNo).padStart(2, '0')} ${sub.studentName}（${sub.parentName}）`;
-                    btn.onclick = () => openDetailModal(sub);
-                    listContainer.appendChild(btn);
-                });
-            }
         }
 
         let selectedTemplateIds = new Set();
@@ -2482,15 +2459,36 @@
             const body = $('followUpStatsBody');
             body.innerHTML = '';
 
-            const followUpQs = (item.questions || []).slice(1);
-            if (followUpQs.length === 0) {
-                body.innerHTML = '<p class="text-gray-500">此項目沒有後續延伸題目。</p>';
+            if (filteredSubs.length === 0) {
+                body.innerHTML = `<p class="text-gray-400 text-center py-6">目前尚無學生在此題選擇「${escapeHtml(firstChoiceLabel)}」。</p>`;
                 $('followUpStatsModal').style.display = 'flex';
                 return;
             }
 
-            if (filteredSubs.length === 0) {
-                body.innerHTML = `<p class="text-gray-400 text-center py-6">目前尚無學生在此題選擇「${escapeHtml(firstChoiceLabel)}」。</p>`;
+            const firstQ = (item.questions || [])[0];
+            const isDisagreeOrJump = firstChoiceLabel === '不同意' ||
+                (firstQ?.type === 'choice' && firstQ.optionActions?.[firstChoiceLabel] === 'jump_sig');
+
+            if (isDisagreeOrJump) {
+                const block = document.createElement('div');
+                block.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 space-y-3';
+                block.innerHTML = `
+                    <div class="font-bold text-gray-800 text-base">選擇「${escapeHtml(firstChoiceLabel)}」的學生名單（共 ${filteredSubs.length} 人）</div>
+                    <div class="bg-white rounded-xl p-3.5 border border-gray-200 space-y-1.5 text-sm text-gray-700">
+                        ${filteredSubs.map(sub => {
+                            const note = sub.answers?.[item.id]?.note;
+                            return `<div>・<span class="font-bold">${escapeHtml(String(sub.seatNo).padStart(2, '0'))} ${escapeHtml(sub.studentName)}</span>（家長：${escapeHtml(sub.parentName || '')}）${note ? ` — 備註：${escapeHtml(note)}` : ''}</div>`;
+                        }).join('')}
+                    </div>
+                `;
+                body.appendChild(block);
+                $('followUpStatsModal').style.display = 'flex';
+                return;
+            }
+
+            const followUpQs = (item.questions || []).slice(1);
+            if (followUpQs.length === 0) {
+                body.innerHTML = '<p class="text-gray-500">此項目沒有後續延伸題目。</p>';
                 $('followUpStatsModal').style.display = 'flex';
                 return;
             }
