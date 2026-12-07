@@ -1830,6 +1830,8 @@
                 });
                 const total = agreeSubs.length + disagreeSubs.length;
                 const agreePct = total > 0 ? Math.round((agreeSubs.length / total) * 100) : 0;
+                const disagreePct = total > 0 ? 100 - agreePct : 0;
+                const canClickDisagree = hasFollowUp || disagreeSubs.length > 0;
 
                 card.innerHTML = `
                     ${cardHeaderHtml}
@@ -1842,27 +1844,27 @@
                             <div class="text-3xl font-bold text-[var(--success)]">${agreeSubs.length} <span class="text-sm font-normal">人</span></div>
                             ${hasFollowUp ? `<div class="text-xs text-[var(--success)] font-bold mt-1">點擊查看後續統計 🔍</div>` : ''}
                         </div>
-                        <div ${hasFollowUp ? 'data-followup-disagree' : ''}
+                        <div ${canClickDisagree ? 'data-followup-disagree' : ''}
                             class="bg-white rounded-2xl p-3 border border-red-100 ${
-                                hasFollowUp ? 'cursor-pointer hover:border-[var(--danger)] hover:shadow-md transition' : ''
+                                canClickDisagree ? 'cursor-pointer hover:border-[var(--danger)] hover:shadow-md transition' : ''
                             }">
                             <div class="text-sm text-gray-500">不同意</div>
                             <div class="text-3xl font-bold text-[var(--danger)]">${disagreeSubs.length} <span class="text-sm font-normal">人</span></div>
-                            ${hasFollowUp ? `<div class="text-xs text-[var(--danger)] font-bold mt-1">點擊查看名單 🔍</div>` : ''}
+                            ${canClickDisagree ? `<div class="text-xs text-[var(--danger)] font-bold mt-1">點擊查看名單 🔍</div>` : ''}
                         </div>
                     </div>
-                    <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
-                        <div class="bg-[var(--success)] h-full transition-all" style="width:${agreePct}%"></div>
+                    <div class="w-full bg-gray-200 h-3 rounded-full overflow-hidden flex">
+                        <div class="h-full transition-all" style="width:${agreePct}%; background: var(--success);"></div>
+                        <div class="h-full transition-all" style="width:${disagreePct}%; background: var(--danger);"></div>
                     </div>
-                    ${disagreeNames.length > 0
-                        ? `<p class="text-sm text-[var(--danger)]">不同意名單：${escapeHtml(disagreeNames.join('、'))}</p>`
-                        : `<p class="text-sm text-gray-400">目前無人勾選不同意</p>`}
                     ${itemStudentsHtml}
                 `;
                 if (hasFollowUp) {
                     const agreeBox = card.querySelector('[data-followup-agree]');
-                    const disagreeBox = card.querySelector('[data-followup-disagree]');
                     if (agreeBox) agreeBox.onclick = () => openFollowUpStatsModal(item, '同意', agreeSubs);
+                }
+                if (canClickDisagree) {
+                    const disagreeBox = card.querySelector('[data-followup-disagree]');
                     if (disagreeBox) disagreeBox.onclick = () => openFollowUpStatsModal(item, '不同意', disagreeSubs);
                 }
                 statsContainer.appendChild(card);
@@ -2474,11 +2476,12 @@
                 block.className = 'bg-[var(--surface-soft)] border border-gray-200 rounded-2xl p-4 space-y-3';
                 block.innerHTML = `
                     <div class="font-bold text-gray-800 text-base">選擇「${escapeHtml(firstChoiceLabel)}」的學生名單（共 ${filteredSubs.length} 人）</div>
-                    <div class="bg-white rounded-xl p-3.5 border border-gray-200 space-y-1.5 text-sm text-gray-700">
-                        ${filteredSubs.map(sub => {
-                            const note = sub.answers?.[item.id]?.note;
-                            return `<div>・<span class="font-bold">${escapeHtml(String(sub.seatNo).padStart(2, '0'))} ${escapeHtml(sub.studentName)}</span>（家長：${escapeHtml(sub.parentName || '')}）${note ? ` — 備註：${escapeHtml(note)}` : ''}</div>`;
-                        }).join('')}
+                    <div class="flex flex-wrap gap-2">
+                        ${filteredSubs.map(sub => `
+                            <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 text-base font-bold text-gray-800 shadow-sm">
+                                ${escapeHtml(String(sub.seatNo).padStart(2, '0'))} ${escapeHtml(sub.studentName)}
+                            </span>
+                        `).join('')}
                     </div>
                 `;
                 body.appendChild(block);
