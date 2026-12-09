@@ -1837,7 +1837,7 @@
                         btn.onclick = async () => {
                             const bId = btn.dataset.copyBatchId;
                             const bTitle = btn.dataset.copyBatchTitle;
-                            const url = `${window.location.origin}${window.location.pathname}?batch=${encodeURIComponent(bId)}`;
+                            const url = `${window.location.origin}${window.location.pathname}?batch=${encodeURIComponent(bId)}&v=${Date.now().toString(36)}`;
                             const shareText = `${url}\n${bTitle}`;
                             try {
                                 await navigator.clipboard.writeText(shareText);
@@ -2033,7 +2033,7 @@
                 btn.onclick = async () => {
                     const itemId = btn.dataset.copyItemLink;
                     const itemTitle = btn.dataset.copyItemTitle;
-                    const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(itemId)}`;
+                    const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(itemId)}&v=${Date.now().toString(36)}`;
                     const shareText = `${url}\n${itemTitle}`;
                     try {
                         await navigator.clipboard.writeText(shareText);
