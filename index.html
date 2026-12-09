@@ -1180,6 +1180,11 @@
             } else {
                 startRecordsListener();
                 maybeLoadEditor();
+                if (activeTab === 'form') {
+                    switchTab('stats');
+                } else {
+                    renderPublic(records, settings, { error: errored });
+                }
             }
         }
 
@@ -1292,8 +1297,8 @@
             setTabStyle($('tabManageBtn'), isManage);
             setTabStyle($('tabArchiveBtn'), isArchive);
 
-            if (isForm || isManage) {
-                renderPublic(records, settings, { error: false });
+            if (isForm || isStats || isManage) {
+                renderPublic(records, settings, { error: errored });
             }
         }
 
@@ -1448,7 +1453,8 @@
 
         function getFormItemsToRender(cfg) {
             const params = new URLSearchParams(window.location.search);
-            const batchId = params.get('batch');
+            const rawBatch = params.get('batch');
+            const batchId = rawBatch ? rawBatch.trim().split(/\s+/)[0] : '';
             if (batchId) {
                 const batch = (settings?.publishedBatches || []).find(b => b.id === batchId);
                 if (batch && Array.isArray(batch.itemIds)) {
@@ -1456,12 +1462,28 @@
                     if (items.length > 0) return { items, isSingleMakeUp: true, batchTheme: batch.theme, batchTitle: (batch.titles || []).join('、') };
                 }
             }
-            const onlyItemId = params.get('item');
+            const rawItem = params.get('item');
+            const onlyItemId = rawItem ? rawItem.trim().split(/\s+/)[0] : '';
             if (onlyItemId) {
                 const found = findConsentItemById(onlyItemId, cfg);
                 if (found) return { items: [found], isSingleMakeUp: true };
             }
             return { items: cfg.items || [], isSingleMakeUp: false };
+        }
+
+        function getEffectiveFormItems(cfg, uniqueList) {
+            const base = getFormItemsToRender(cfg);
+            if (isAdmin && !base.isSingleMakeUp) {
+                const unarchivedItems = getStatsItemsList(cfg, uniqueList);
+                if (unarchivedItems.length > 0) {
+                    if (!adminPreviewItemId || !unarchivedItems.some(it => it.id === adminPreviewItemId)) {
+                        adminPreviewItemId = unarchivedItems[0].id;
+                    }
+                    const selectedItem = unarchivedItems.find(it => it.id === adminPreviewItemId) || unarchivedItems[0];
+                    return { ...base, items: [selectedItem], unarchivedItems, selectedItem };
+                }
+            }
+            return { ...base, unarchivedItems: [], selectedItem: null };
         }
 
         function escapeHtml(str) {
@@ -1574,47 +1596,36 @@
             const container = $('consentItemsContainer');
             container.innerHTML = '';
             const previewBar = $('adminFormPreviewBar');
-            let { items: formItems, isSingleMakeUp, batchTheme, batchTitle } = getFormItemsToRender(cfg);
+            const { items: formItems, isSingleMakeUp, batchTheme, batchTitle, unarchivedItems, selectedItem } = getEffectiveFormItems(cfg, uniqueList);
 
-            if (isAdmin && !isSingleMakeUp) {
-                const unarchivedItems = getStatsItemsList(cfg, uniqueList);
-                if (unarchivedItems.length > 0) {
-                    if (!adminPreviewItemId || !unarchivedItems.some(it => it.id === adminPreviewItemId)) {
-                        adminPreviewItemId = unarchivedItems[0].id;
-                    }
-                    const selectedItem = unarchivedItems.find(it => it.id === adminPreviewItemId) || unarchivedItems[0];
-                    formItems = [selectedItem];
-
-                    if (previewBar) {
-                        previewBar.classList.remove('hidden');
-                        previewBar.innerHTML = `
-                            <div class="text-sm font-bold text-[var(--accent)]">📋 目前未封存的同意書表單（點擊切換檢視各份表單內容與風格）：</div>
-                            <div class="flex flex-wrap gap-2">
-                                ${unarchivedItems.map(it => {
-                                    const active = it.id === selectedItem.id;
-                                    const tIcon = THEME_META[it.theme || settings?.itemThemes?.[it.id] || cfg.theme]?.icon || '☕';
-                                    return `
-                                        <button type="button" data-admin-preview-item="${escapeHtml(it.id)}"
-                                            class="px-3.5 py-2 rounded-xl border-2 text-sm font-bold transition ${
-                                                active
-                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-sm'
-                                                    : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
-                                            }">
-                                            ${tIcon} ${escapeHtml(it.title)}
-                                        </button>
-                                    `;
-                                }).join('')}
-                            </div>
-                        `;
-                        previewBar.querySelectorAll('[data-admin-preview-item]').forEach(btn => {
-                            btn.onclick = () => {
-                                adminPreviewItemId = btn.dataset.adminPreviewItem;
-                                renderPublic(records, settings, { error: false });
-                            };
-                        });
-                    }
-                } else if (previewBar) {
-                    previewBar.classList.add('hidden');
+            if (isAdmin && !isSingleMakeUp && unarchivedItems.length > 0) {
+                if (previewBar) {
+                    previewBar.classList.remove('hidden');
+                    previewBar.innerHTML = `
+                        <div class="text-sm font-bold text-[var(--accent)]">📋 目前未封存的同意書表單（點擊切換檢視各份表單內容與風格）：</div>
+                        <div class="flex flex-wrap gap-2">
+                            ${unarchivedItems.map(it => {
+                                const active = it.id === selectedItem.id;
+                                const tIcon = THEME_META[it.theme || settings?.itemThemes?.[it.id] || cfg.theme]?.icon || '☕';
+                                return `
+                                    <button type="button" data-admin-preview-item="${escapeHtml(it.id)}"
+                                        class="px-3.5 py-2 rounded-xl border-2 text-sm font-bold transition ${
+                                            active
+                                                ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-sm'
+                                                : 'bg-white border-gray-200 text-gray-700 hover:border-[var(--accent)]'
+                                        }">
+                                        ${tIcon} ${escapeHtml(it.title)}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                    previewBar.querySelectorAll('[data-admin-preview-item]').forEach(btn => {
+                        btn.onclick = () => {
+                            adminPreviewItemId = btn.dataset.adminPreviewItem;
+                            renderPublic(records, settings, { error: false });
+                        };
+                    });
                 }
             } else if (previewBar) {
                 previewBar.classList.add('hidden');
@@ -2499,7 +2510,8 @@
             }
 
             const cfg = getActiveSettings();
-            const { items: formItems } = getFormItemsToRender(cfg);
+            const uniqueList = getUniqueSubmissions(records);
+            const { items: formItems } = getEffectiveFormItems(cfg, uniqueList);
             for (const rawItem of formItems) {
                 const item = normalizeConsentItem(rawItem);
                 const cur = formChoices[item.id] || { choice: '', note: '', qAnswers: {} };
@@ -2528,7 +2540,6 @@
                 return;
             }
 
-            const uniqueList = getUniqueSubmissions(records);
             const isUpdate = uniqueList.some(sub =>
                 String(sub.seatNo).trim() === seatNo && String(sub.studentName).trim() === studentName
             );
